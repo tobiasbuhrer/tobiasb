@@ -10,6 +10,7 @@ use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Utility\Error;
+use Drupal\visitors\VisitorsKlaroInterface;
 use Drupal\visitors\VisitorsPageAttachmentsInterface;
 use Drupal\visitors\VisitorsVisibilityInterface;
 use Psr\Log\LoggerInterface;
@@ -70,6 +71,13 @@ class PageAttachmentsService implements VisitorsPageAttachmentsInterface {
   protected $logger;
 
   /**
+   * Optional Klaro consent.
+   *
+   * @var \Drupal\visitors\VisitorsKlaroInterface
+   */
+  protected $klaro;
+
+  /**
    * Constructs a new Page Attachments Service.
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
@@ -86,6 +94,8 @@ class PageAttachmentsService implements VisitorsPageAttachmentsInterface {
    *   The visitors visibility service.
    * @param \Psr\Log\LoggerInterface $logger
    *   The logger service.
+   * @param \Drupal\visitors\VisitorsKlaroInterface $klaro
+   *   Optional Klaro consent.
    */
   public function __construct(
     ConfigFactoryInterface $config_factory,
@@ -95,6 +105,7 @@ class PageAttachmentsService implements VisitorsPageAttachmentsInterface {
     RequestStack $request_stack,
     VisitorsVisibilityInterface $visibility_service,
     LoggerInterface $logger,
+    VisitorsKlaroInterface $klaro,
   ) {
     $this->configFactory = $config_factory;
     $this->currentUser = $current_user;
@@ -103,6 +114,7 @@ class PageAttachmentsService implements VisitorsPageAttachmentsInterface {
     $this->requestStack = $request_stack;
     $this->visibilityService = $visibility_service;
     $this->logger = $logger;
+    $this->klaro = $klaro;
   }
 
   /**
@@ -113,6 +125,9 @@ class PageAttachmentsService implements VisitorsPageAttachmentsInterface {
     $page['#cache']['tags'][] = 'user:' . $this->currentUser->id();
     $page['#cache']['contexts'][] = 'user';
     $page['#cache']['tags'][] = 'config:visitors.config';
+    foreach ($this->klaro->cacheTags() as $tag) {
+      $page['#cache']['tags'][] = $tag;
+    }
 
     $this->attachToolbar($page);
     $this->attachNavigation($page);
@@ -146,6 +161,11 @@ class PageAttachmentsService implements VisitorsPageAttachmentsInterface {
     $page['#attached']['drupalSettings']['visitors']['route'] = $route;
     $page['#attached']['drupalSettings']['visitors']['server'] = gethostname();
     $page['#attached']['drupalSettings']['visitors']['debug'] = (bool) $settings->get('client_debug');
+    $track_user_id = (bool) $settings->get('track.userid');
+    $page['#attached']['drupalSettings']['visitors']['trackUserId'] = $track_user_id;
+    if ($this->klaro->mode() === VisitorsKlaroInterface::MODE_COOKIES) {
+      $page['#attached']['drupalSettings']['visitors']['klaro'] = VisitorsKlaroInterface::MODE_COOKIES;
+    }
     $page['#attached']['library'][] = 'visitors/visitors';
 
   }
@@ -205,7 +225,11 @@ class PageAttachmentsService implements VisitorsPageAttachmentsInterface {
         return;
       }
 
-      $entity_id = $this->routeMatch->getParameter($entity_type)->id();
+      $entity = $this->routeMatch->getParameter($entity_type);
+      if (!is_object($entity) || !method_exists($entity, 'id')) {
+        return;
+      }
+      $entity_id = $entity->id();
       $page['#attached']['drupalSettings']['visitors']['counter'] = "$entity_type:$entity_id";
     }
   }

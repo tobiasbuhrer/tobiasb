@@ -1,0 +1,46 @@
+langcode: en
+status: false
+dependencies:
+  module:
+    - klaro
+  config:
+    - klaro.klaro_purpose.analytics
+  enforced:
+    module:
+      - klaro
+      - visitors
+id: visitors
+label: Visitors
+description: 'Records page views only after the visitor consents.'
+default: false
+purposes:
+  - analytics
+cookies:
+  -
+    regex: '^_pk_.*$'
+    path: ''
+    domain: ''
+  -
+    regex: '^mtm_.*$'
+    path: ''
+    domain: ''
+  -
+    regex: piwik_ignore
+    path: ''
+    domain: ''
+required: false
+opt_out: false
+only_once: false
+contextual_consent_only: false
+contextual_consent_text: ''
+info_url: 'https://www.drupal.org/project/visitors'
+privacy_policy_url: 'https://www.drupal.org/project/visitors'
+javascripts:
+  - visitors/js/visitors.js
+callback_code: ''
+on_init: ''
+on_accept: ''
+on_decline: ''
+wrapper_identifier: {  }
+attachments: {  }
+weight: 3

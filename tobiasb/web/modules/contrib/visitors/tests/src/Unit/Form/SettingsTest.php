@@ -7,6 +7,7 @@ namespace Drupal\Tests\visitors\Unit\Form;
 use Drupal\Tests\UnitTestCase;
 use Drupal\user\RoleInterface;
 use Drupal\visitors\Form\Settings;
+use Drupal\visitors\VisitorsKlaroInterface;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -61,6 +62,13 @@ class SettingsTest extends UnitTestCase {
   protected $configFactory;
 
   /**
+   * Optional Klaro consent.
+   *
+   * @var \Drupal\visitors\VisitorsKlaroInterface|\PHPUnit\Framework\MockObject\MockObject
+   */
+  protected $klaro;
+
+  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
@@ -88,6 +96,10 @@ class SettingsTest extends UnitTestCase {
 
     $messenger = $this->createMock('Drupal\Core\Messenger\MessengerInterface');
     $container->set('messenger', $messenger);
+
+    $this->klaro = $this->createMock(VisitorsKlaroInterface::class);
+    $this->klaro->method('isInstalled')->willReturn(FALSE);
+    $container->set('visitors.klaro', $this->klaro);
 
     \Drupal::setContainer($container);
 
@@ -341,6 +353,7 @@ class SettingsTest extends UnitTestCase {
     $form = new Settings(
       $this->extensionThemeList,
       $this->entityTypeManager,
+      $this->klaro,
     );
     $this->assertInstanceOf(Settings::class, $form);
   }

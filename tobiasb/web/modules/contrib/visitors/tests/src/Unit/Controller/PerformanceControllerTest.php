@@ -5,6 +5,7 @@ namespace Drupal\Tests\visitors\Unit\Controller;
 use Drupal\Tests\UnitTestCase;
 use Drupal\visitors\Controller\PerformanceController;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -100,11 +101,10 @@ class PerformanceControllerTest extends UnitTestCase {
       ->method('generateFromRoute')
       ->willReturn('admin/config/system/visitors');
 
-    ob_start();
-    $this->controller->migrate();
-    $output = ob_get_clean();
+    $response = $this->controller->migrate();
 
-    $this->assertNotEmpty($output);
+    $this->assertInstanceOf(RedirectResponse::class, $response);
+    $this->assertSame('admin/config/system/visitors', $response->getTargetUrl());
   }
 
   /**

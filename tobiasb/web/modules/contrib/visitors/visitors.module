@@ -14,6 +14,7 @@ use Drupal\node\NodeInterface;
 use Drupal\visitors\Hook\CounterHooks;
 use Drupal\visitors\Hook\CronHooks;
 use Drupal\visitors\Hook\HelpHooks;
+use Drupal\visitors\Hook\ModuleHooks;
 use Drupal\visitors\Hook\PageAttachmentsHooks;
 use Drupal\visitors\Hook\SearchHooks;
 use Drupal\visitors\Hook\TokenHooks;
@@ -43,6 +44,14 @@ function _visitors_hook(string $class): object {
     return $class::create(\Drupal::getContainer());
   }
   return new $class();
+}
+
+/**
+ * Implements hook_modules_installed().
+ */
+#[LegacyHook]
+function visitors_modules_installed(array $modules, bool $is_syncing): void {
+  _visitors_hook(ModuleHooks::class)->modulesInstalled($modules, $is_syncing);
 }
 
 /**

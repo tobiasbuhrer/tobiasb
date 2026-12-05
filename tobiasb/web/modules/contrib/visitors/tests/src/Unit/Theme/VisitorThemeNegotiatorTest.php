@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\CoversMethod;
 #[CoversMethod(VisitorThemeNegotiator::class, '__construct')]
 #[CoversMethod(VisitorThemeNegotiator::class, 'applies')]
 #[CoversMethod(VisitorThemeNegotiator::class, 'determineActiveTheme')]
+#[CoversMethod(VisitorThemeNegotiator::class, 'onRequest')]
 #[Group('visitors')]
 class VisitorThemeNegotiatorTest extends UnitTestCase {
 

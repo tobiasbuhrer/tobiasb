@@ -21,7 +21,24 @@ This module requires the following modules:
 
 - [Charts](https://www.drupal.org/project/charts)
 
+## Third-party libraries
 
+The browser tracker is the Matomo JavaScript tracking client, release
+[5.14.3](https://github.com/matomo-org/matomo/releases/tag/5.14.3). Upstream
+ships it as `matomo.js` (also `piwik.js`). This module commits that release as
+[js/tracker.js](js/tracker.js) and the minified copy it serves as
+[js/tracker.min.js](js/tracker.min.js).
+
+Composer and the libraries workflow are a poor fit for this single browser
+script, so the files are bundled in the module instead of installed as a
+separate package.
+
+- **Provenance:** Matomo (InnoCraft). The copyright and license header is at
+  the top of both files.
+- **License:** [BSD 3-Clause](https://piwik.org/free-software/bsd/), which is
+  compatible with GPL-2.0-or-later.
+- **Source:**
+  [js/matomo.js at tag 5.14.3](https://github.com/matomo-org/matomo/blob/5.14.3/js/matomo.js).
 
 ## Installation
 
@@ -37,6 +54,16 @@ Composer is the preferred method to install visitors.
 
 1. Enable the module at **admin/modules**
 1. Configure **admin/config/system/visitors**
+
+## Consent
+
+[Klaro](https://www.drupal.org/project/klaro) can ask for consent before
+tracking. It is not required. Klaro's built-in Matomo services are for the
+Matomo module (`matomo.js`) and do not match Visitors. Visitors provides its
+own Klaro services, **Visitors** and **Visitors (block cookies)**. Both stay
+disabled until an administrator enables one. **Visitors** blocks tracking
+until consent. **Visitors (block cookies)** records cookieless hits until
+the visitor consents to cookies.
 
 ## Statistics node counts
 

@@ -66,3 +66,10 @@ function visitors_post_update_fix_visitors_id_separator(): string {
 
   return 'Fixed visitors_id separator in recent_view_table and referrer_table displays.';
 }
+
+/**
+ * Creates the Visitors Klaro services when Klaro is already installed.
+ */
+function visitors_post_update_install_klaro_services(): string {
+  return \Drupal::service('visitors.klaro_optional_config')->install();
+}

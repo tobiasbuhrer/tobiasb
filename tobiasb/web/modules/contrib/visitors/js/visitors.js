@@ -16,7 +16,7 @@
         const u = drupalSettings.path.baseUrl;
         const path = `/${drupalSettings.path.currentPath}`;
         const { uid } = drupalSettings.user;
-        const { route, server, module, counter, debug } =
+        const { route, server, module, counter, debug, klaro, trackUserId } =
           drupalSettings.visitors;
 
         if (debug) {
@@ -30,9 +30,16 @@
         }
 
         function visitorsTracker() {
+          // Cookie consent withholds _pk_* until Klaro calls
+          // rememberCookieConsentGiven.
+          if (klaro === 'cookies') {
+            _paq.push(['requireCookieConsent']);
+          }
           _paq.push(['setSiteId', 1]);
           _paq.push(['setTrackerUrl', `${u}visitors/_track`]);
-          _paq.push(['setUserId', uid]);
+          if (trackUserId) {
+            _paq.push(['setUserId', uid]);
+          }
           _paq.push(['setCustomVariable', 1, 'route', route, 'page']);
           _paq.push(['setCustomVariable', 2, 'path', path, 'page']);
           _paq.push(['setCustomVariable', 3, 'server', server, 'page']);
@@ -63,9 +70,15 @@
           s.parentNode.insertBefore(g, s);
         }
 
-        window.addEventListener('load', function tracker() {
+        // Klaro may insert this file after window load, once consent
+        // is granted. A load listener would never run in that case.
+        if (document.readyState === 'complete') {
           visitorsTracker();
-        });
+        } else {
+          window.addEventListener('load', function tracker() {
+            visitorsTracker();
+          });
+        }
       });
     },
   };

@@ -11,28 +11,33 @@ use Symfony\Component\HttpFoundation\RequestStack;
 class CookieService implements VisitorsCookieInterface {
 
   /**
-   * The request object.
+   * The request stack.
    *
-   * @var \Symfony\Component\HttpFoundation\Request
+   * @var \Symfony\Component\HttpFoundation\RequestStack
    */
-  protected $request;
+  protected $requestStack;
 
   /**
    * Constructs a new CookieService.
    *
    * @param \Symfony\Component\HttpFoundation\RequestStack $request_stack
-   *   The request object.
+   *   The request stack.
    */
   public function __construct(RequestStack $request_stack) {
-    $this->request = $request_stack->getCurrentRequest();
+    $this->requestStack = $request_stack;
   }
 
   /**
    * {@inheritdoc}
    */
   public function getId(): ?string {
+    $request = $this->requestStack->getCurrentRequest();
+    if ($request === NULL) {
+      return NULL;
+    }
+
     $_pk_id = NULL;
-    foreach ($this->request->cookies as $name => $value) {
+    foreach ($request->cookies as $name => $value) {
       if (strpos($name, '_pk_id_') === 0) {
         $_pk_id = $value;
       }

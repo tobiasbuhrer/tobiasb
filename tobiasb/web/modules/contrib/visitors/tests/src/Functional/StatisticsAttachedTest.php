@@ -60,12 +60,14 @@ class StatisticsAttachedTest extends BrowserTestBase {
     $node->save();
     $this->config('visitors.config')
       ->set('client_debug', TRUE)
+      ->set('track.userid', FALSE)
       ->save();
 
     $this->drupalGet('node/' . $node->id());
 
     $this->assertSession()->responseContains('/js/visitors.js');
     $this->assertSession()->responseContains('"debug":true');
+    $this->assertSession()->responseContains('"trackUserId":false');
   }
 
 }

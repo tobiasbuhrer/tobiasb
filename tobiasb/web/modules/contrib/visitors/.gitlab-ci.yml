@@ -70,6 +70,9 @@ variables:
   rules:
     - if: '$SKIP_PHPUNIT == "1"'
       when: never
+    # Branch pipelines only. Merge requests run the template phpunit job.
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: never
     - when: on_success
   before_script:
     # PCOV matches realpaths. Composer symlinks the module from the
@@ -144,6 +147,15 @@ variables:
       - apache.error.log.txt
       - $BROWSERTEST_OUTPUT_DIRECTORY
 
+# Merge requests run the template phpunit job. Branch pipelines run
+# coverage instead, which already executes the unit and kernel tests.
+phpunit:
+  rules:
+    - if: '$SKIP_PHPUNIT == "1"'
+      when: never
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - when: never
+
 phpunit (coverage unit):
   extends: .phpunit-coverage-base
   variables:
@@ -195,6 +207,9 @@ phpunit (coverage):
       artifacts: true
   rules:
     - if: '$SKIP_PHPUNIT == "1"'
+      when: never
+    # Branch pipelines only. Merge requests run the template phpunit job.
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       when: never
     - when: on_success
   script:

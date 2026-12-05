@@ -70,4 +70,16 @@ class CookieServiceTest extends UnitTestCase {
     $this->assertEquals(NULL, $cookieService->getId());
   }
 
+  /**
+   * Tests getId() when there is no current request.
+   */
+  public function testGetIdWithoutRequest() {
+    $this->requestStack->expects($this->once())
+      ->method('getCurrentRequest')
+      ->willReturn(NULL);
+
+    $cookieService = new CookieService($this->requestStack);
+    $this->assertNull($cookieService->getId());
+  }
+
 }

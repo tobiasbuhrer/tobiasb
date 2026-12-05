@@ -4,6 +4,7 @@ namespace Drupal\Tests\visitors\Unit\Service;
 
 use Drupal\Tests\UnitTestCase;
 use Drupal\visitors\Service\PageAttachmentsService;
+use Drupal\visitors\VisitorsKlaroInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -100,6 +101,13 @@ class PageAttachmentsServiceTest extends UnitTestCase {
   protected $navigationEnabled = FALSE;
 
   /**
+   * Optional Klaro consent.
+   *
+   * @var \Drupal\visitors\VisitorsKlaroInterface|\PHPUnit\Framework\MockObject\MockObject
+   */
+  protected $klaro;
+
+  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
@@ -139,7 +147,11 @@ class PageAttachmentsServiceTest extends UnitTestCase {
 
     $this->settings = $this->createMock('Drupal\Core\Config\ImmutableConfig');
 
-    $this->service = new PageAttachmentsService($this->configFactory, $this->currentUser, $this->moduleHandler, $this->currentRouteMatch, $this->requestStack, $this->visibilityService, $this->logger);
+    $this->klaro = $this->createMock(VisitorsKlaroInterface::class);
+    $this->klaro->method('mode')->willReturn(NULL);
+    $this->klaro->method('cacheTags')->willReturn([]);
+
+    $this->service = new PageAttachmentsService($this->configFactory, $this->currentUser, $this->moduleHandler, $this->currentRouteMatch, $this->requestStack, $this->visibilityService, $this->logger, $this->klaro);
 
   }
 
@@ -147,7 +159,7 @@ class PageAttachmentsServiceTest extends UnitTestCase {
    * Tests the constructor.
    */
   public function testConstructor() {
-    $service = new PageAttachmentsService($this->configFactory, $this->currentUser, $this->moduleHandler, $this->currentRouteMatch, $this->requestStack, $this->visibilityService, $this->logger);
+    $service = new PageAttachmentsService($this->configFactory, $this->currentUser, $this->moduleHandler, $this->currentRouteMatch, $this->requestStack, $this->visibilityService, $this->logger, $this->klaro);
     $this->assertInstanceOf(PageAttachmentsService::class, $service);
   }
 
@@ -190,10 +202,12 @@ class PageAttachmentsServiceTest extends UnitTestCase {
       ->method('get')
       ->with('visitors.config')
       ->willReturn($this->settings);
-    $this->settings->expects($this->once())
+    $this->settings->expects($this->exactly(2))
       ->method('get')
-      ->with('client_debug')
-      ->willReturn(FALSE);
+      ->willReturnMap([
+        ['client_debug', FALSE],
+        ['track.userid', FALSE],
+      ]);
 
     $page = [];
     $this->service->pageAttachments($page);
@@ -203,6 +217,7 @@ class PageAttachmentsServiceTest extends UnitTestCase {
     $this->assertArrayHasKey('#cache', $page);
     $this->assertContains('config:visitors.config', $page['#cache']['tags']);
     $this->assertFalse($page['#attached']['drupalSettings']['visitors']['debug']);
+    $this->assertFalse($page['#attached']['drupalSettings']['visitors']['trackUserId']);
   }
 
   /**
@@ -357,10 +372,12 @@ class PageAttachmentsServiceTest extends UnitTestCase {
       ->method('get')
       ->with('visitors.config')
       ->willReturn($this->settings);
-    $this->settings->expects($this->once())
+    $this->settings->expects($this->exactly(2))
       ->method('get')
-      ->with('client_debug')
-      ->willReturn(TRUE);
+      ->willReturnMap([
+        ['client_debug', TRUE],
+        ['track.userid', TRUE],
+      ]);
 
     // Make attachMetaData public for testing.
     $reflection = new \ReflectionMethod($this->service, 'attachMetaData');
@@ -374,6 +391,7 @@ class PageAttachmentsServiceTest extends UnitTestCase {
     $this->assertArrayHasKey('module', $page['#attached']['drupalSettings']['visitors']);
     $this->assertEquals('/modules/custom/visitors', $page['#attached']['drupalSettings']['visitors']['module']);
     $this->assertTrue($page['#attached']['drupalSettings']['visitors']['debug']);
+    $this->assertTrue($page['#attached']['drupalSettings']['visitors']['trackUserId']);
   }
 
   /**
@@ -445,6 +463,66 @@ class PageAttachmentsServiceTest extends UnitTestCase {
     $reflection->invokeArgs($this->service, [&$page]);
 
     $this->assertCount(0, $page);
+  }
+
+  /**
+   * A missing route parameter does not fatal the page.
+   */
+  public function testAttachEntityCounterMissingParameter() {
+    $this->currentRouteMatch->expects($this->once())
+      ->method('getRouteName')
+      ->willReturn('entity.node.canonical');
+
+    $this->configFactory->expects($this->once())
+      ->method('get')
+      ->with('visitors.config')
+      ->willReturn($this->settings);
+    $this->settings->expects($this->exactly(2))
+      ->method('get')
+      ->willReturnMap([
+        ['counter.entity_types', ['node']],
+        ['counter.enabled', TRUE],
+      ]);
+    $this->currentRouteMatch->expects($this->once())
+      ->method('getParameter')
+      ->with('node')
+      ->willReturn(NULL);
+
+    $reflection = new \ReflectionMethod($this->service, 'attachEntityCounter');
+    $page = [];
+    $reflection->invokeArgs($this->service, [&$page]);
+
+    $this->assertArrayNotHasKey('#attached', $page);
+  }
+
+  /**
+   * A non-entity route parameter does not fatal the page.
+   */
+  public function testAttachEntityCounterNonEntityParameter() {
+    $this->currentRouteMatch->expects($this->once())
+      ->method('getRouteName')
+      ->willReturn('entity.node.canonical');
+
+    $this->configFactory->expects($this->once())
+      ->method('get')
+      ->with('visitors.config')
+      ->willReturn($this->settings);
+    $this->settings->expects($this->exactly(2))
+      ->method('get')
+      ->willReturnMap([
+        ['counter.entity_types', ['node']],
+        ['counter.enabled', TRUE],
+      ]);
+    $this->currentRouteMatch->expects($this->once())
+      ->method('getParameter')
+      ->with('node')
+      ->willReturn('1');
+
+    $reflection = new \ReflectionMethod($this->service, 'attachEntityCounter');
+    $page = [];
+    $reflection->invokeArgs($this->service, [&$page]);
+
+    $this->assertArrayNotHasKey('#attached', $page);
   }
 
 }

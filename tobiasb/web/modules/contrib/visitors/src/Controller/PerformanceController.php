@@ -66,7 +66,7 @@ class PerformanceController extends ControllerBase {
       $this->messenger()->addWarning('Performance table does not exist. No data to migrate.');
       $url = Url::fromRoute('visitors.settings');
       $response = new RedirectResponse($url->toString());
-      return $response->send();
+      return $response;
     }
 
     $form = $this->formBuilder->getForm('Drupal\visitors\Form\PerformanceForm');

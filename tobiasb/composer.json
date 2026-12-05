@@ -72,6 +72,9 @@
             "symfony/runtime": true,
             "drupal/core-recipe-unpack": true
         },
+	"audit": {
+            "block-insecure": false
+        },
         "sort-packages": true
     },
     "extra": {

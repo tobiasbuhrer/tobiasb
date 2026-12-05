@@ -3,7 +3,9 @@
 namespace Drupal\visitors\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Session\AccountInterface;
 use Drupal\visitors\VisitorsTrackerInterface;
+use Drupal\visitors\VisitorsVisibilityInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Drupal\visitors_geoip\VisitorsGeoIpInterface;
@@ -86,6 +88,20 @@ final class Visitors extends ControllerBase {
   protected $geoip;
 
   /**
+   * Tracking visibility for the current account.
+   *
+   * @var \Drupal\visitors\VisitorsVisibilityInterface
+   */
+  protected $visibility;
+
+  /**
+   * The current user.
+   *
+   * @var \Drupal\Core\Session\AccountInterface
+   */
+  protected $account;
+
+  /**
    * Visitor tracker.
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
@@ -104,6 +120,10 @@ final class Visitors extends ControllerBase {
    *   The location service.
    * @param \Drupal\visitors\VisitorsTrackerInterface $tracker
    *   The date service.
+   * @param \Drupal\visitors\VisitorsVisibilityInterface $visibility
+   *   The visibility service.
+   * @param \Drupal\Core\Session\AccountInterface $account
+   *   The current user.
    * @param \Drupal\visitors_geoip\VisitorsGeoIpInterface|null $geoip
    *   The geoip service.
    */
@@ -116,6 +136,8 @@ final class Visitors extends ControllerBase {
     VisitorsDeviceInterface $device,
     VisitorsLocationInterface $location,
     VisitorsTrackerInterface $tracker,
+    VisitorsVisibilityInterface $visibility,
+    AccountInterface $account,
     ?VisitorsGeoIpInterface $geoip = NULL,
   ) {
 
@@ -128,6 +150,8 @@ final class Visitors extends ControllerBase {
     $this->device = $device;
     $this->location = $location;
     $this->tracker = $tracker;
+    $this->visibility = $visibility;
+    $this->account = $account;
     $this->geoip = $geoip;
   }
 
@@ -144,6 +168,8 @@ final class Visitors extends ControllerBase {
       $container->get('visitors.device'),
       $container->get('visitors.location'),
       $container->get('visitors.tracker'),
+      $container->get('visitors.visibility'),
+      $container->get('current_user'),
       $container->get('visitors_geoip.lookup', ContainerInterface::NULL_ON_INVALID_REFERENCE),
     );
 
@@ -159,11 +185,21 @@ final class Visitors extends ControllerBase {
 
     $response = $this->getResponse($query['send_image'] ?? FALSE);
 
+    // Page rules stay on script attachment. This route is not the
+    // page being viewed, so isVisible() would match /visitors/_track.
+    $disabled = $this->settings->get('disable_tracking');
+    $tracked = $this->visibility->user($this->account);
+    if ($disabled || !$tracked) {
+      return $response;
+    }
+
     $fields = $this->getDefaultFields();
 
     $ip = $request->getClientIp();
     $fields['visitors_ip'] = $ip;
-    $fields['visitors_uid'] = $query['uid'] ?? 0;
+    $fields['visitors_uid'] = $this->settings->get('track.userid')
+      ? (int) $this->account->id()
+      : 0;
     $fields['visitors_title'] = $query['action_name'] ?? '';
     $fields['visitors_user_agent'] = $server->get('HTTP_USER_AGENT', '');
 
@@ -317,18 +353,18 @@ final class Visitors extends ControllerBase {
    */
   protected function doCustom(array &$fields, $cvar = NULL) {
 
-    if (!is_null($cvar)) {
-      $custom = json_decode($cvar) ?? [];
-      foreach ($custom as $c) {
-        if ($c[0] == 'path') {
-          $fields['visitors_path'] = $c[1];
-        }
-        if ($c[0] == 'route') {
-          $fields['route'] = $c[1];
-        }
-        if ($c[0] == 'server') {
-          $fields['server'] = $c[1];
-        }
+    foreach ($this->customVariables($cvar) as $c) {
+      if (!is_array($c) || !isset($c[0], $c[1])) {
+        continue;
+      }
+      if ($c[0] == 'path') {
+        $fields['visitors_path'] = $c[1];
+      }
+      if ($c[0] == 'route') {
+        $fields['route'] = $c[1];
+      }
+      if ($c[0] == 'server') {
+        $fields['server'] = $c[1];
       }
     }
 
@@ -340,19 +376,44 @@ final class Visitors extends ControllerBase {
   protected function doCounter(array &$fields, $cvar = NULL) {
 
     $viewed = NULL;
-    if (!is_null($cvar)) {
-      $custom = json_decode($cvar);
-      foreach ($custom as $c) {
-        if ($c[0] == 'viewed') {
-          $viewed = $c[1];
-        }
+    foreach ($this->customVariables($cvar) as $c) {
+      if (!is_array($c) || !isset($c[0], $c[1])) {
+        continue;
+      }
+      if ($c[0] == 'viewed') {
+        $viewed = $c[1];
       }
     }
 
-    if (!is_null($viewed)) {
-      [$type, $id] = explode(':', $viewed);
-      $this->counter->recordView($type, $id);
+    if (!is_string($viewed) || substr_count($viewed, ':') !== 1) {
+      return;
     }
+    [$type, $id] = explode(':', $viewed, 2);
+    if ($type === '' || !ctype_digit($id)) {
+      return;
+    }
+    $this->counter->recordView($type, (int) $id);
+  }
+
+  /**
+   * Decode custom variables into a list.
+   *
+   * @param mixed $cvar
+   *   The raw custom-variable query value.
+   *
+   * @return array
+   *   A list of custom variables, or an empty array.
+   */
+  protected function customVariables($cvar): array {
+    if (!is_string($cvar) || $cvar === '') {
+      return [];
+    }
+    $custom = json_decode($cvar);
+    // The tracker sends cvar as a JSON object keyed by slot.
+    if (is_object($custom)) {
+      $custom = (array) $custom;
+    }
+    return is_array($custom) ? $custom : [];
   }
 
   /**

@@ -7,7 +7,7 @@ dependencies:
   - visitors:visitors
   - drupal:views
 
-# Information added by Drupal.org packaging script on 2026-11-21
-version: '8.x-2.34'
+# Information added by Drupal.org packaging script on 2026-12-03
+version: '8.x-2.35'
 project: 'visitors'
-datestamp: 1795269714
+datestamp: 1796314181

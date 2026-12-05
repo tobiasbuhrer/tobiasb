@@ -6,6 +6,7 @@ services:
       - '@current_user'
     tags:
       - { name: theme_negotiator, priority: -50 }
+      - { name: event_subscriber }
 
   visitors.tracker:
     class: Drupal\visitors\Service\TrackerService
@@ -101,6 +102,20 @@ services:
       - '@datetime.time'
       - '@visitors.counter'
 
+  visitors.klaro:
+    class: Drupal\visitors\Service\KlaroConsent
+    arguments:
+      - '@module_handler'
+      - '@entity_type.manager'
+
+  visitors.klaro_optional_config:
+    class: Drupal\visitors\Service\KlaroOptionalConfig
+    arguments:
+      - '@config.installer'
+      - '@extension.list.module'
+      - '@module_handler'
+      - '@config.factory'
+
   visitors.page_attachments:
     class: Drupal\visitors\Service\PageAttachmentsService
     arguments:
@@ -111,6 +126,7 @@ services:
       - '@request_stack'
       - '@visitors.visibility'
       - '@logger.channel.visitors'
+      - '@visitors.klaro'
 
   cache_context.visitors_date_range:
     class: Drupal\visitors\Cache\DateRangeCacheContext
@@ -129,6 +145,10 @@ services:
   Drupal\visitors\Hook\HelpHooks:
     class: Drupal\visitors\Hook\HelpHooks
     autowire: true
+  Drupal\visitors\Hook\ModuleHooks:
+    class: Drupal\visitors\Hook\ModuleHooks
+    arguments:
+      - '@visitors.klaro_optional_config'
   Drupal\visitors\Hook\PageAttachmentsHooks:
     class: Drupal\visitors\Hook\PageAttachmentsHooks
     autowire: true

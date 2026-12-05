@@ -66,7 +66,7 @@ class StatisticsMigrateController extends ControllerBase {
       $this->messenger()->addWarning('The Statistics module is not installed.');
       $url = Url::fromRoute('visitors.settings');
       $response = new RedirectResponse($url->toString());
-      return $response->send();
+      return $response;
     }
 
     $form = $this->formBuilder->getForm('Drupal\visitors\Form\StatisticsMigrateForm');

@@ -7,7 +7,9 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ThemeExtensionList;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
+use Drupal\visitors\VisitorsKlaroInterface;
 use Drupal\visitors\VisitorsVisibilityInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -38,16 +40,30 @@ class Settings extends ConfigFormBase {
   protected $entityTypeManager;
 
   /**
+   * Optional Klaro consent.
+   *
+   * @var \Drupal\visitors\VisitorsKlaroInterface
+   */
+  protected $klaro;
+
+  /**
    * Constructs a Settings form.
    *
    * @param \Drupal\Core\Extension\ThemeExtensionList $theme_list
    *   The theme list.
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
    *   The entity type manager.
+   * @param \Drupal\visitors\VisitorsKlaroInterface $klaro
+   *   Optional Klaro consent.
    */
-  public function __construct(ThemeExtensionList $theme_list, EntityTypeManagerInterface $entity_type_manager) {
+  public function __construct(
+    ThemeExtensionList $theme_list,
+    EntityTypeManagerInterface $entity_type_manager,
+    VisitorsKlaroInterface $klaro,
+  ) {
     $this->themeList = $theme_list;
     $this->entityTypeManager = $entity_type_manager;
+    $this->klaro = $klaro;
   }
 
   /**
@@ -56,7 +72,8 @@ class Settings extends ConfigFormBase {
   public static function create(ContainerInterface $container) {
     return new self(
       $container->get('extension.list.theme'),
-      $container->get('entity_type.manager')
+      $container->get('entity_type.manager'),
+      $container->get('visitors.klaro')
     );
   }
 
@@ -121,6 +138,12 @@ class Settings extends ConfigFormBase {
       ],
       '#description' => $this->t('Enable or disable tracking of visitors.'),
       '#default_value' => (int) $config->get('disable_tracking'),
+    ];
+
+    $form['klaro'] = [
+      '#type' => 'item',
+      '#title' => $this->t('Consent'),
+      '#description' => $this->klaroHelp(),
     ];
 
     $form['theme'] = [
@@ -379,6 +402,24 @@ class Settings extends ConfigFormBase {
       ->save();
 
     parent::submitForm($form, $form_state);
+  }
+
+  /**
+   * Help text for optional Klaro consent.
+   *
+   * @return \Drupal\Core\StringTranslation\TranslatableMarkup
+   *   The consent description.
+   */
+  protected function klaroHelp(): TranslatableMarkup {
+    if (!$this->klaro->isInstalled()) {
+      return $this->t('Install the <a href=":url">Klaro</a> module to ask for consent before tracking. Klaro is optional.', [
+        ':url' => 'https://www.drupal.org/project/klaro',
+      ]);
+    }
+
+    return $this->t('Klaro is installed. Enable <em>Visitors</em> to block tracking until consent, or <em>Visitors (block cookies)</em> to track without cookies until cookie consent. Manage services at <a href=":services">Klaro services</a>. Grant anonymous users the <em>Use Klaro! UI</em> permission. The default Klaro dialog mode is silent, so choose a notice or consent dialog after enabling a service. Visitors does not change those Klaro settings.', [
+      ':services' => Url::fromRoute('entity.klaro_app.collection')->toString(),
+    ]);
   }
 
   /**

@@ -7,6 +7,7 @@ use Drupal\visitors\Controller\Visitors;
 use Drupal\visitors_geoip\GeoIpCity;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\ServerBag;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -110,6 +111,34 @@ class VisitorsControllerTest extends UnitTestCase {
   protected $settings;
 
   /**
+   * The visibility service.
+   *
+   * @var \Drupal\visitors\VisitorsVisibilityInterface|\PHPUnit\Framework\MockObject\MockObject
+   */
+  protected $visibility;
+
+  /**
+   * The current user.
+   *
+   * @var \Drupal\Core\Session\AccountInterface|\PHPUnit\Framework\MockObject\MockObject
+   */
+  protected $account;
+
+  /**
+   * Whether the current account is tracked.
+   *
+   * @var bool
+   */
+  protected $userTracked = TRUE;
+
+  /**
+   * The current account id.
+   *
+   * @var int
+   */
+  protected $accountId = 0;
+
+  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
@@ -146,6 +175,20 @@ class VisitorsControllerTest extends UnitTestCase {
       ->with('visitors.config')
       ->willReturn($this->settings);
 
+    $this->visibility = $this->createMock('\Drupal\visitors\VisitorsVisibilityInterface');
+    $this->visibility->method('user')
+      ->willReturnCallback(function (): bool {
+        return $this->userTracked;
+      });
+    $container->set('visitors.visibility', $this->visibility);
+
+    $this->account = $this->createMock('\Drupal\Core\Session\AccountInterface');
+    $this->account->method('id')
+      ->willReturnCallback(function (): int {
+        return $this->accountId;
+      });
+    $container->set('current_user', $this->account);
+
     \Drupal::setContainer($container);
 
     $this->controller = Visitors::create($container);
@@ -174,6 +217,8 @@ class VisitorsControllerTest extends UnitTestCase {
       $this->device,
       $this->location,
       $this->visitorsTracker,
+      $this->visibility,
+      $this->account,
       NULL,
     );
     $this->assertInstanceOf(Visitors::class, $controller);
@@ -206,10 +251,7 @@ class VisitorsControllerTest extends UnitTestCase {
     $request->method('getLanguages')->willReturn([]);
     $request->query = $query;
 
-    $this->settings->expects($this->once())
-      ->method('get')
-      ->with('bot_retention_log')
-      ->willReturn(0);
+    $this->stubSettings();
 
     $response = $this->controller->track($request);
     $this->assertSame('', $response->getContent());
@@ -250,10 +292,7 @@ class VisitorsControllerTest extends UnitTestCase {
     $request->method('getLanguages')->willReturn(['en_US']);
     $request->query = $query;
 
-    $this->settings->expects($this->once())
-      ->method('get')
-      ->with('bot_retention_log')
-      ->willReturn(0);
+    $this->stubSettings();
 
     $this->location->expects($this->once())
       ->method('isValidCountryCode')
@@ -298,10 +337,7 @@ class VisitorsControllerTest extends UnitTestCase {
     $request->method('getLanguages')->willReturn(['gsw_CH']);
     $request->query = $query;
 
-    $this->settings->expects($this->once())
-      ->method('get')
-      ->with('bot_retention_log')
-      ->willReturn(0);
+    $this->stubSettings();
 
     $this->location->expects($this->once())
       ->method('isValidCountryCode')
@@ -344,10 +380,7 @@ class VisitorsControllerTest extends UnitTestCase {
     $request->method('getLanguages')->willReturn(['english_US']);
     $request->query = $query;
 
-    $this->settings->expects($this->once())
-      ->method('get')
-      ->with('bot_retention_log')
-      ->willReturn(0);
+    $this->stubSettings();
 
     $this->location->expects($this->once())
       ->method('isValidCountryCode')
@@ -390,10 +423,7 @@ class VisitorsControllerTest extends UnitTestCase {
     $request->method('getLanguages')->willReturn(['e_US']);
     $request->query = $query;
 
-    $this->settings->expects($this->once())
-      ->method('get')
-      ->with('bot_retention_log')
-      ->willReturn(0);
+    $this->stubSettings();
 
     $this->location->expects($this->once())
       ->method('isValidCountryCode')
@@ -442,10 +472,7 @@ class VisitorsControllerTest extends UnitTestCase {
     $request->method('getLanguages')->willReturn([]);
     $request->query = $query;
 
-    $this->settings->expects($this->once())
-      ->method('get')
-      ->with('bot_retention_log')
-      ->willReturn(-1);
+    $this->stubSettings(-1);
 
     $response = $this->controller->track($request);
     $this->assertSame('', $response->getContent());
@@ -476,10 +503,7 @@ class VisitorsControllerTest extends UnitTestCase {
     $request->method('getLanguages')->willReturn([]);
     $request->query = $query;
 
-    $this->settings->expects($this->once())
-      ->method('get')
-      ->with('bot_retention_log')
-      ->willReturn(0);
+    $this->stubSettings();
 
     $response = $this->controller->track($request);
     $this->assertSame('', $response->getContent());
@@ -527,10 +551,7 @@ class VisitorsControllerTest extends UnitTestCase {
     $request->method('getLanguages')->willReturn([]);
     $request->query = $query;
 
-    $this->settings->expects($this->once())
-      ->method('get')
-      ->with('bot_retention_log')
-      ->willReturn(0);
+    $this->stubSettings();
 
     $this->visitorsTracker->expects($this->once())
       ->method('writeLog')
@@ -580,10 +601,7 @@ class VisitorsControllerTest extends UnitTestCase {
     $request->method('getLanguages')->willReturn([]);
     $request->query = $query;
 
-    $this->settings->expects($this->once())
-      ->method('get')
-      ->with('bot_retention_log')
-      ->willReturn(0);
+    $this->stubSettings();
 
     $this->visitorsTracker->expects($this->once())
       ->method('writeLog')
@@ -629,10 +647,7 @@ class VisitorsControllerTest extends UnitTestCase {
     $request->method('getLanguages')->willReturn([]);
     $request->query = $query;
 
-    $this->settings->expects($this->once())
-      ->method('get')
-      ->with('bot_retention_log')
-      ->willReturn(0);
+    $this->stubSettings();
 
     $response = $this->controller->track($request);
 
@@ -675,10 +690,7 @@ class VisitorsControllerTest extends UnitTestCase {
     $request->method('getLanguages')->willReturn([]);
     $request->query = $query;
 
-    $this->settings->expects($this->once())
-      ->method('get')
-      ->with('bot_retention_log')
-      ->willReturn(0);
+    $this->stubSettings();
 
     $response = $this->controller->track($request);
 
@@ -702,6 +714,212 @@ class VisitorsControllerTest extends UnitTestCase {
 
     $this->assertSame($expected_content, $content);
     $this->assertStringStartsWith('GIF89a', $content);
+  }
+
+  /**
+   * An invalid custom variable still returns a normal response.
+   */
+  public function testTrackInvalidCvar(): void {
+    $this->stubSettings();
+    $this->device->method('hasLibrary')->willReturn(FALSE);
+    $this->counter->expects($this->never())
+      ->method('recordView');
+    $this->visitorsTracker->expects($this->once())
+      ->method('writeLog')
+      ->willReturn(1);
+
+    $response = $this->controller->track($this->trackRequest([
+      'cvar' => '{',
+    ]));
+
+    $this->assertSame('', $response->getContent());
+    $this->assertSame(204, $response->getStatusCode());
+  }
+
+  /**
+   * A JSON scalar custom variable does not fatal the tracker.
+   */
+  public function testTrackScalarCvar(): void {
+    $this->stubSettings();
+    $this->device->method('hasLibrary')->willReturn(FALSE);
+    $this->counter->expects($this->never())
+      ->method('recordView');
+    $this->visitorsTracker->expects($this->once())
+      ->method('writeLog')
+      ->willReturn(1);
+
+    $response = $this->controller->track($this->trackRequest([
+      'cvar' => '"node"',
+    ]));
+
+    $this->assertSame(204, $response->getStatusCode());
+  }
+
+  /**
+   * A viewed value without an id is not recorded.
+   */
+  public function testTrackViewedWithoutId(): void {
+    $this->stubSettings();
+    $this->device->method('hasLibrary')->willReturn(FALSE);
+    $this->counter->expects($this->never())
+      ->method('recordView');
+    $this->visitorsTracker->expects($this->once())
+      ->method('writeLog')
+      ->willReturn(1);
+
+    $response = $this->controller->track($this->trackRequest([
+      'cvar' => json_encode([['viewed', 'node']]),
+    ]));
+
+    $this->assertSame(204, $response->getStatusCode());
+  }
+
+  /**
+   * A Matomo object-shaped cvar still records the viewed entity.
+   */
+  public function testTrackObjectCvarRecordsView(): void {
+    $this->stubSettings();
+    $this->device->method('hasLibrary')->willReturn(FALSE);
+    $this->counter->expects($this->once())
+      ->method('recordView')
+      ->with('node', 1);
+    $this->visitorsTracker->expects($this->once())
+      ->method('writeLog')
+      ->with($this->callback(function (array $fields): bool {
+        return ($fields['visitors_path'] ?? NULL) === '/node/1'
+          && ($fields['route'] ?? NULL) === 'entity.node.canonical';
+      }))
+      ->willReturn(1);
+
+    $cvar = json_encode((object) [
+      '1' => ['route', 'entity.node.canonical'],
+      '2' => ['path', '/node/1'],
+      '4' => ['viewed', 'node:1'],
+    ]);
+    $this->controller->track($this->trackRequest([
+      'cvar' => $cvar,
+    ]));
+  }
+
+  /**
+   * A two-part viewed value is recorded.
+   */
+  public function testTrackRecordsViewedEntity(): void {
+    $this->stubSettings();
+    $this->device->method('hasLibrary')->willReturn(FALSE);
+    $this->counter->expects($this->once())
+      ->method('recordView')
+      ->with('node', 1);
+    $this->visitorsTracker->expects($this->once())
+      ->method('writeLog')
+      ->willReturn(1);
+
+    $this->controller->track($this->trackRequest([
+      'cvar' => json_encode([['viewed', 'node:1']]),
+    ]));
+  }
+
+  /**
+   * Disabled tracking does not store a hit.
+   */
+  public function testTrackDisableTracking(): void {
+    $this->stubSettings(0, TRUE, TRUE);
+    $this->device->expects($this->never())
+      ->method('hasLibrary');
+    $this->visitorsTracker->expects($this->never())
+      ->method('writeLog');
+
+    $response = $this->controller->track($this->trackRequest([
+      'uid' => '99',
+      'cvar' => json_encode([['viewed', 'node:1']]),
+    ]));
+
+    $this->assertSame(204, $response->getStatusCode());
+  }
+
+  /**
+   * An opted-out account does not store a hit.
+   */
+  public function testTrackUserNotVisible(): void {
+    $this->stubSettings();
+    $this->userTracked = FALSE;
+    $this->visitorsTracker->expects($this->never())
+      ->method('writeLog');
+
+    $response = $this->controller->track($this->trackRequest());
+    $this->assertSame(204, $response->getStatusCode());
+  }
+
+  /**
+   * The stored user id comes from the session.
+   */
+  public function testTrackUsesSessionUserId(): void {
+    $this->stubSettings();
+    $this->accountId = 7;
+    $this->device->method('hasLibrary')->willReturn(FALSE);
+    $this->visitorsTracker->expects($this->once())
+      ->method('writeLog')
+      ->with($this->callback(function (array $fields): bool {
+        return ($fields['visitors_uid'] ?? NULL) === 7;
+      }))
+      ->willReturn(1);
+
+    $this->controller->track($this->trackRequest([
+      'uid' => '99',
+    ]));
+  }
+
+  /**
+   * Track User ID off stores no user id.
+   */
+  public function testTrackUserIdDisabled(): void {
+    $this->stubSettings(0, FALSE);
+    $this->accountId = 7;
+    $this->device->method('hasLibrary')->willReturn(FALSE);
+    $this->visitorsTracker->expects($this->once())
+      ->method('writeLog')
+      ->with($this->callback(function (array $fields): bool {
+        return ($fields['visitors_uid'] ?? NULL) === 0;
+      }))
+      ->willReturn(1);
+
+    $this->controller->track($this->trackRequest([
+      'uid' => '99',
+    ]));
+  }
+
+  /**
+   * Stub visitors config values read by track().
+   */
+  protected function stubSettings(
+    int $bot_retention_log = 0,
+    bool $track_userid = TRUE,
+    bool $disable_tracking = FALSE,
+  ): void {
+    $this->settings->method('get')
+      ->willReturnCallback(function (string $name) use ($bot_retention_log, $track_userid, $disable_tracking) {
+        return match ($name) {
+          'bot_retention_log' => $bot_retention_log,
+          'track.userid' => $track_userid,
+          'disable_tracking' => $disable_tracking,
+          default => NULL,
+        };
+      });
+  }
+
+  /**
+   * Build a tracking request.
+   *
+   * @param array $query
+   *   Query parameters.
+   */
+  protected function trackRequest(array $query = []): Request {
+    $request = $this->createMock(Request::class);
+    $request->method('getClientIp')->willReturn('127.0.0.1');
+    $request->method('getLanguages')->willReturn([]);
+    $request->query = new InputBag($query);
+    $request->server = new ServerBag();
+    return $request;
   }
 
 }
