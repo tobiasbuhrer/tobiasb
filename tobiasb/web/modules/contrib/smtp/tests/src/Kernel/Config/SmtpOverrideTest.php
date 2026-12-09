@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\smtp\Kernel\Config;
 
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\smtp\Config\SmtpOverride;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Kernel tests for SmtpOverride.
  *
  * @group smtp
  */
+#[Group('smtp')]
+#[RunTestsInSeparateProcesses]
 class SmtpOverrideTest extends KernelTestBase {
 
   /**
@@ -98,13 +103,13 @@ class SmtpOverrideTest extends KernelTestBase {
    */
   public function testGetCacheableMetadata(): void {
     $metadata = $this->smtpOverride->getCacheableMetadata('system.mail');
-    $this->assertNull($metadata);
+    $this->assertEquals(new CacheableMetadata(), $metadata);
 
     $metadata = $this->smtpOverride->getCacheableMetadata('user.settings');
-    $this->assertNull($metadata);
+    $this->assertEquals(new CacheableMetadata(), $metadata);
 
     $metadata = $this->smtpOverride->getCacheableMetadata('smtp.settings');
-    $this->assertNull($metadata);
+    $this->assertEquals(new CacheableMetadata(), $metadata);
   }
 
   /**

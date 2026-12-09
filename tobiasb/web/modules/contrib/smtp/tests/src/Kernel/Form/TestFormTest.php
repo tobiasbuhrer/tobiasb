@@ -7,12 +7,16 @@ namespace Drupal\Tests\smtp\Kernel\Form;
 use Drupal\Core\Form\FormState;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\smtp\Form\TestForm;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Kernel tests for TestForm.
  *
  * @group smtp
  */
+#[Group('smtp')]
+#[RunTestsInSeparateProcesses]
 class TestFormTest extends KernelTestBase {
 
   /**

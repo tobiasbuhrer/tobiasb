@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace Drupal\Tests\smtp\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Kernel tests for smtp_update_8007() function.
  *
  * @group smtp
  */
+#[Group('smtp')]
+#[RunTestsInSeparateProcesses]
 class SmtpUpdate8007Test extends KernelTestBase {
 
   /**
@@ -19,20 +23,14 @@ class SmtpUpdate8007Test extends KernelTestBase {
   protected static $modules = ['smtp', 'system'];
 
   /**
-   * Disable strict config schema checking for this test.
-   *
-   * The smtp_test_address config key is being removed by the update hook
-   * and no longer exists in the schema, so we need to disable strict checking
-   * to test its removal.
-   *
-   * @var bool
-   */
-  protected $strictConfigSchema = FALSE;
-
-  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
+    // The smtp_test_address config key is being removed by the update hook
+    // and no longer exists in the schema, so strict schema checking is off.
+    // It is set here because redeclaring the property is a fatal error either
+    // on Drupal 12, where it is typed, or before that, where it is not.
+    $this->strictConfigSchema = FALSE;
     parent::setUp();
 
     $this->installConfig(['smtp']);

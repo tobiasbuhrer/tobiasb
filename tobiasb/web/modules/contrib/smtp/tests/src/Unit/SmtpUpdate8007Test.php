@@ -7,6 +7,7 @@ namespace Drupal\Tests\smtp\Unit;
 use Drupal\Core\Config\Config;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\Group;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
@@ -15,6 +16,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  *
  * @group smtp
  */
+#[Group('smtp')]
 class SmtpUpdate8007Test extends UnitTestCase {
 
   use ProphecyTrait;

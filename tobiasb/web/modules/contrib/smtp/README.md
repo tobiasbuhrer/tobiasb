@@ -21,7 +21,7 @@ INSTALLATION INSTRUCTIONS
     conflicting PHPMailer library installed, or you opted to manually install this module rather than using Composer), install PHPMailer separately with Composer, as follows:
 
     <pre><code>
-    composer require phpmailer/phpmailer:6.6.3
+    composer require phpmailer/phpmailer:^7.4
     </code></pre>
 
 2.  Enable the module:

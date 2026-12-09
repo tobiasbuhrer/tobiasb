@@ -11,6 +11,9 @@ use Drupal\Core\Logger\RfcLogLevel;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Tests\UnitTestCase;
 use Drupal\smtp\Logger\SmtpLogger;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -20,6 +23,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * @group smtp
  * @coversDefaultClass \Drupal\smtp\Logger\SmtpLogger
  */
+#[Group('smtp')]
+#[AllowMockObjectsWithoutExpectations]
 class SmtpLoggerTest extends UnitTestCase {
 
   /**
@@ -57,7 +62,7 @@ class SmtpLoggerTest extends UnitTestCase {
   /**
    * Tests constructor with configured log level.
    *
-   * @covers ::__construct
+   * @covers \Drupal\smtp\Logger\SmtpLogger::__construct
    */
   public function testConstructorWithLogLevel(): void {
     $logLevel = RfcLogLevel::WARNING;
@@ -75,14 +80,13 @@ class SmtpLoggerTest extends UnitTestCase {
     // Use reflection to verify the log level was set correctly.
     $reflection = new \ReflectionClass($logger);
     $property = $reflection->getProperty('logLevel');
-    $property->setAccessible(TRUE);
     $this->assertEquals($logLevel, $property->getValue($logger));
   }
 
   /**
    * Tests constructor with default log level when config is null.
    *
-   * @covers ::__construct
+   * @covers \Drupal\smtp\Logger\SmtpLogger::__construct
    */
   public function testConstructorWithDefaultLogLevel(): void {
     $this->mockConfig->expects($this->once())
@@ -99,14 +103,13 @@ class SmtpLoggerTest extends UnitTestCase {
     // Use reflection to verify the default log level was set.
     $reflection = new \ReflectionClass($logger);
     $property = $reflection->getProperty('logLevel');
-    $property->setAccessible(TRUE);
     $this->assertEquals(RfcLogLevel::ERROR, $property->getValue($logger));
   }
 
   /**
    * Tests log method logs when level is less than or equal to configured level.
    *
-   * @covers ::log
+   * @covers \Drupal\smtp\Logger\SmtpLogger::log
    */
   public function testLogWhenLevelIsLessThanOrEqual(): void {
     $logLevel = RfcLogLevel::WARNING;
@@ -144,7 +147,7 @@ class SmtpLoggerTest extends UnitTestCase {
   /**
    * Tests log method does not log when level is greater than configured level.
    *
-   * @covers ::log
+   * @covers \Drupal\smtp\Logger\SmtpLogger::log
    */
   public function testLogWhenLevelIsGreaterThan(): void {
     $logLevel = RfcLogLevel::WARNING;
@@ -172,7 +175,7 @@ class SmtpLoggerTest extends UnitTestCase {
   /**
    * Tests log method converts string log levels to integers.
    *
-   * @covers ::log
+   * @covers \Drupal\smtp\Logger\SmtpLogger::log
    */
   public function testLogConvertsStringLevels(): void {
     $logLevel = RfcLogLevel::ERROR;
@@ -205,7 +208,7 @@ class SmtpLoggerTest extends UnitTestCase {
   /**
    * Tests log method merges context with defaults.
    *
-   * @covers ::log
+   * @covers \Drupal\smtp\Logger\SmtpLogger::log
    */
   public function testLogMergesContextWithDefaults(): void {
     $logLevel = RfcLogLevel::ERROR;
@@ -253,7 +256,7 @@ class SmtpLoggerTest extends UnitTestCase {
   /**
    * Tests log method adds request context when available.
    *
-   * @covers ::log
+   * @covers \Drupal\smtp\Logger\SmtpLogger::log
    */
   public function testLogAddsRequestContext(): void {
     $logLevel = RfcLogLevel::ERROR;
@@ -278,7 +281,6 @@ class SmtpLoggerTest extends UnitTestCase {
 
     $reflection = new \ReflectionClass($logger);
     $requestStackProperty = $reflection->getProperty('requestStack');
-    $requestStackProperty->setAccessible(TRUE);
     $requestStackProperty->setValue($logger, $requestStack);
 
     $message = 'Test message';
@@ -305,7 +307,7 @@ class SmtpLoggerTest extends UnitTestCase {
   /**
    * Tests log method adds user context when available.
    *
-   * @covers ::log
+   * @covers \Drupal\smtp\Logger\SmtpLogger::log
    */
   public function testLogAddsUserContext(): void {
     $logLevel = RfcLogLevel::ERROR;
@@ -332,11 +334,9 @@ class SmtpLoggerTest extends UnitTestCase {
 
     $reflection = new \ReflectionClass($logger);
     $requestStackProperty = $reflection->getProperty('requestStack');
-    $requestStackProperty->setAccessible(TRUE);
     $requestStackProperty->setValue($logger, $requestStack);
 
     $currentUserProperty = $reflection->getProperty('currentUser');
-    $currentUserProperty->setAccessible(TRUE);
     $currentUserProperty->setValue($logger, $mockCurrentUser);
 
     $message = 'Test message';
@@ -358,7 +358,7 @@ class SmtpLoggerTest extends UnitTestCase {
   /**
    * Tests log method handles call depth correctly.
    *
-   * @covers ::log
+   * @covers \Drupal\smtp\Logger\SmtpLogger::log
    */
   public function testLogHandlesCallDepth(): void {
     $logLevel = RfcLogLevel::ERROR;
@@ -376,7 +376,6 @@ class SmtpLoggerTest extends UnitTestCase {
     // Set call depth to MAX_CALL_DEPTH using reflection.
     $reflection = new \ReflectionClass($logger);
     $callDepthProperty = $reflection->getProperty('callDepth');
-    $callDepthProperty->setAccessible(TRUE);
     $maxCallDepth = $reflection->getConstant('MAX_CALL_DEPTH');
     $callDepthProperty->setValue($logger, $maxCallDepth);
 
@@ -393,9 +392,10 @@ class SmtpLoggerTest extends UnitTestCase {
   /**
    * Tests log method with all log levels.
    *
-   * @covers ::log
+   * @covers \Drupal\smtp\Logger\SmtpLogger::log
    * @dataProvider logLevelProvider
    */
+  #[DataProvider('logLevelProvider')]
   public function testLogWithAllLevels(int $configuredLevel, int $logLevel, bool $shouldLog): void {
     $this->mockConfig = $this->createMock(ImmutableConfig::class);
     $this->mockConfigFactory = $this->createMock(ConfigFactoryInterface::class);

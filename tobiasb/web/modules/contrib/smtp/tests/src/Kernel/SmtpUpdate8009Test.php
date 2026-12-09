@@ -6,12 +6,16 @@ namespace Drupal\Tests\smtp\Kernel;
 
 use Drupal\Component\Serialization\Yaml;
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Kernel tests for smtp_update_8009() and smtp_update_8010().
  *
  * @group smtp
  */
+#[Group('smtp')]
+#[RunTestsInSeparateProcesses]
 final class SmtpUpdate8009Test extends KernelTestBase {
 
   /**

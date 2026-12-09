@@ -14,6 +14,8 @@ use Drupal\Core\StringTranslation\TranslationInterface;
 use Drupal\Core\Utility\LinkGeneratorInterface;
 use Drupal\Tests\UnitTestCase;
 use Drupal\smtp\Form\AdvancedForm;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
@@ -22,6 +24,8 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  * @group smtp
  * @coversDefaultClass \Drupal\smtp\Form\AdvancedForm
  */
+#[Group('smtp')]
+#[AllowMockObjectsWithoutExpectations]
 final class AdvancedFormTest extends UnitTestCase {
 
   /**
@@ -121,7 +125,7 @@ final class AdvancedFormTest extends UnitTestCase {
   /**
    * Tests the form ID.
    *
-   * @covers ::getFormId
+   * @covers \Drupal\smtp\Form\AdvancedForm::getFormId
    */
   public function testGetFormId(): void {
     $this->setConfigFactory($this->createMockConfigFactory([]));
@@ -133,14 +137,13 @@ final class AdvancedFormTest extends UnitTestCase {
   /**
    * Tests getEditableConfigNames.
    *
-   * @covers ::getEditableConfigNames
+   * @covers \Drupal\smtp\Form\AdvancedForm::getEditableConfigNames
    */
   public function testGetEditableConfigNames(): void {
     $this->setConfigFactory($this->createMockConfigFactory([]));
 
     $form = AdvancedForm::create($this->container);
     $method = new \ReflectionMethod($form, 'getEditableConfigNames');
-    $method->setAccessible(TRUE);
     $editableConfigNames = $method->invoke($form);
     $this->assertEquals(['smtp.advanced'], $editableConfigNames);
   }
@@ -148,7 +151,7 @@ final class AdvancedFormTest extends UnitTestCase {
   /**
    * Tests buildForm with default values.
    *
-   * @covers ::buildForm
+   * @covers \Drupal\smtp\Form\AdvancedForm::buildForm
    */
   public function testBuildFormWithDefaults(): void {
     $configValues = [
@@ -243,7 +246,7 @@ final class AdvancedFormTest extends UnitTestCase {
   /**
    * Tests buildForm with custom values.
    *
-   * @covers ::buildForm
+   * @covers \Drupal\smtp\Form\AdvancedForm::buildForm
    */
   public function testBuildFormWithCustomValues(): void {
     $configValues = [
@@ -288,7 +291,7 @@ final class AdvancedFormTest extends UnitTestCase {
   /**
    * Tests submitForm saves all values correctly.
    *
-   * @covers ::submitForm
+   * @covers \Drupal\smtp\Form\AdvancedForm::submitForm
    */
   public function testSubmitFormSavesAllValues(): void {
     $this->setConfigFactory($this->createMockConfigFactory([]));

@@ -6,12 +6,16 @@ namespace Drupal\Tests\smtp\Functional;
 
 use Drupal\Core\Url;
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the email sending on kernel terminate.
  *
  * @group smtp
  */
+#[Group('smtp')]
+#[RunTestsInSeparateProcesses]
 final class SmtpTerminateTest extends BrowserTestBase {
 
   /**

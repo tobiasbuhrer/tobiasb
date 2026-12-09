@@ -73,13 +73,7 @@ class SMTPConfigForm extends ConfigFormBase {
     ?ModuleHandlerInterface $module_handler = NULL,
   ) {
 
-    if (version_compare(\Drupal::VERSION, '10.2.0', '<')) {
-      /* @phpstan-ignore-next-line */
-      parent::__construct($config_factory);
-    }
-    else {
-      parent::__construct($config_factory, $typed_config);
-    }
+    parent::__construct($config_factory, $typed_config);
 
     if ($messenger == NULL) {
       /* @phpstan-ignore-next-line */

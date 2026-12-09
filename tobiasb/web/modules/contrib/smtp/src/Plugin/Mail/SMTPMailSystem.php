@@ -8,6 +8,7 @@ use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Logger\RfcLogLevel;
+use Drupal\Core\Mail\Attribute\Mail;
 use Drupal\Core\Mail\MailFormatHelper;
 use Drupal\Core\Mail\MailInterface;
 use Drupal\Core\Messenger\MessengerInterface;
@@ -15,6 +16,7 @@ use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Render\RendererInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\smtp\AdvancedOptions;
 use PHPMailer\PHPMailer\Exception;
 use PHPMailer\PHPMailer\PHPMailer;
@@ -27,13 +29,12 @@ use Symfony\Component\Mime\MimeTypeGuesserInterface;
  * Modify the drupal mail system to use smtp when sending emails.
  *
  * Include the option to choose between plain text or HTML.
- *
- * @Mail(
- *   id = "SMTPMailSystem",
- *   label = @Translation("SMTP Mailer"),
- *   description = @Translation("Sends the message, using SMTP.")
- * )
  */
+#[Mail(
+  id: 'SMTPMailSystem',
+  label: new TranslatableMarkup('SMTP Mailer'),
+  description: new TranslatableMarkup('Sends the message, using SMTP.'),
+)]
 class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
 
   use StringTranslationTrait;

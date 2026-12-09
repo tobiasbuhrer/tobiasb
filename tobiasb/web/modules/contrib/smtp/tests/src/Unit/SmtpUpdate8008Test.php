@@ -8,6 +8,7 @@ use Drupal\Core\Config\Config;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Logger\RfcLogLevel;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
@@ -15,6 +16,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  *
  * @group smtp
  */
+#[Group('smtp')]
 class SmtpUpdate8008Test extends UnitTestCase {
 
   /**
@@ -74,7 +76,6 @@ class SmtpUpdate8008Test extends UnitTestCase {
       ->willReturn($this->mockConfig);
     $this->mockConfig->expects($this->once())
       ->method('save')
-      ->with(TRUE)
       ->willReturn($this->mockConfig);
 
     // Mock config factory to return the editable config.
@@ -98,7 +99,6 @@ class SmtpUpdate8008Test extends UnitTestCase {
       ->willReturn($this->mockConfig);
     $this->mockConfig->expects($this->once())
       ->method('save')
-      ->with(TRUE)
       ->willReturn($this->mockConfig);
 
     // Mock config factory to return the editable config.
@@ -122,7 +122,6 @@ class SmtpUpdate8008Test extends UnitTestCase {
       ->willReturn($this->mockConfig);
     $this->mockConfig->expects($this->once())
       ->method('save')
-      ->with(TRUE)
       ->willReturn($this->mockConfig);
 
     // Mock config factory to return the editable config.
@@ -146,7 +145,6 @@ class SmtpUpdate8008Test extends UnitTestCase {
       ->willReturn($this->mockConfig);
     $this->mockConfig->expects($this->once())
       ->method('save')
-      ->with(TRUE)
       ->willReturn($this->mockConfig);
 
     // Mock config factory to return the editable config.
@@ -170,7 +168,6 @@ class SmtpUpdate8008Test extends UnitTestCase {
       ->willReturn($this->mockConfig);
     $this->mockConfig->expects($this->once())
       ->method('save')
-      ->with(TRUE)
       ->willReturn($this->mockConfig);
 
     // Mock config factory to return the editable config.

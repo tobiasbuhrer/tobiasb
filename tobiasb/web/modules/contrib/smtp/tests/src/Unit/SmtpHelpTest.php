@@ -9,7 +9,9 @@ use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Routing\RouteProviderInterface;
 use Drupal\Core\Routing\UrlGeneratorInterface;
+use Drupal\smtp\Hook\SmtpHelpHooks;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\Group;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -20,6 +22,7 @@ use Symfony\Component\Routing\Route;
  *
  * @group smtp
  */
+#[Group('smtp')]
 class SmtpHelpTest extends UnitTestCase {
 
   use ProphecyTrait;
@@ -53,6 +56,13 @@ class SmtpHelpTest extends UnitTestCase {
   protected $mockRouteMatch;
 
   /**
+   * The mock URL generator.
+   *
+   * @var \Prophecy\Prophecy\ObjectProphecy
+   */
+  protected $mockUrlGenerator;
+
+  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
@@ -67,16 +77,16 @@ class SmtpHelpTest extends UnitTestCase {
     $this->mockRouteMatch = $this->prophesize(RouteMatchInterface::class);
 
     // Mock url generator service.
-    $mockUrlGenerator = $this->prophesize(UrlGeneratorInterface::class);
-    $mockUrlGenerator->generateFromRoute(Argument::cetera())->willReturn('/admin/config/system/smtp');
-
-    // The help topic route exists, as it does from Drupal 10.2.
-    $this->setHelpTopicRoutes(['help.help_topic' => new Route('/admin/help/topic/{id}')]);
+    $this->mockUrlGenerator = $this->prophesize(UrlGeneratorInterface::class);
+    $this->mockUrlGenerator->generateFromRoute(Argument::cetera())->willReturn('/admin/config/system/smtp');
 
     // Add services to container.
     $this->container->set('config.factory', $this->mockConfigFactory->reveal());
     $this->container->set('string_translation', $this->getStringTranslationStub());
-    $this->container->set('url_generator', $mockUrlGenerator->reveal());
+    $this->container->set('url_generator', $this->mockUrlGenerator->reveal());
+
+    // The help topic route exists while the Help module is installed.
+    $this->setHelpTopicRoutes(['help.help_topic' => new Route('/admin/help/topic/{id}')]);
 
     // Set the container.
     \Drupal::setContainer($this->container);
@@ -90,6 +100,8 @@ class SmtpHelpTest extends UnitTestCase {
   /**
    * Sets the routes the route provider finds for the help topic route.
    *
+   * This also registers the hook class that smtp_help() delegates to.
+   *
    * @param \Symfony\Component\Routing\Route[] $routes
    *   The routes to return, keyed by route name.
    */
@@ -97,6 +109,11 @@ class SmtpHelpTest extends UnitTestCase {
     $route_provider = $this->prophesize(RouteProviderInterface::class);
     $route_provider->getRoutesByNames(['help.help_topic'])->willReturn($routes);
     $this->container->set('router.route_provider', $route_provider->reveal());
+    $this->container->set(SmtpHelpHooks::class, new SmtpHelpHooks(
+      $route_provider->reveal(),
+      $this->mockUrlGenerator->reveal(),
+      $this->getStringTranslationStub(),
+    ));
   }
 
   /**
@@ -114,8 +131,7 @@ class SmtpHelpTest extends UnitTestCase {
   /**
    * Tests that the help topic link is left out when the route is missing.
    *
-   * Before Drupal 10.2 the route only exists when the experimental Help Topics
-   * module is installed.
+   * The route only exists while the Help module is installed.
    */
   public function testHelpWithoutHelpTopics(): void {
     $this->setHelpTopicRoutes([]);

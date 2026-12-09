@@ -8,12 +8,17 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\smtp\ConnectionTester\ConnectionTester;
 use PHPMailer\PHPMailer\Exception as PHPMailerException;
 use PHPMailer\PHPMailer\PHPMailer;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests SMTP connections.
  *
  * @group SMTP
  */
+#[Group('SMTP')]
+#[RunTestsInSeparateProcesses]
 class ConnectionTesterTest extends KernelTestBase {
 
   /**
@@ -40,6 +45,7 @@ class ConnectionTesterTest extends KernelTestBase {
    * @cover ::hookRequirements
    * @dataProvider providerHookRequirements
    */
+  #[DataProvider('providerHookRequirements')]
   public function testHookRequirements(string $message, bool $smtp_on, bool $result, string $exception, array $expected) {
     $smtp_settings = \Drupal::configFactory()
       ->getEditable('smtp.settings');

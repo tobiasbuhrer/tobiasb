@@ -32,6 +32,15 @@ variables:
   OPT_IN_TEST_NEXT_MAJOR: 1
   OPT_IN_TEST_MAX_PHP: 1
   RUN_JOB_UPGRADE_STATUS: 0
+  # Core 11.5 and later only read the project's deprecation ignore file when
+  # this is set. The templates append core's own ignore file to it.
+  DRUPAL_DEPRECATION_FILTER_CONFIG: '{"projectIgnoreFile":"$CI_PROJECT_DIR/.deprecation-ignore.txt"}'
+
+# The PHP 8.1 images are Debian bullseye, whose apt repositories are gone, so
+# the previous major jobs run on a newer PHP that Drupal 10 also supports.
+composer (previous major):
+  variables:
+    PHP_VERSION: '8.3'
 
 phpunit (coverage):
   extends: phpunit

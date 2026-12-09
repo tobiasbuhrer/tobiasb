@@ -19,6 +19,9 @@ use Drupal\Tests\UnitTestCase;
 use Drupal\smtp\Plugin\Mail\SMTPMailSystem;
 use PHPMailer\PHPMailer\Exception as PHPMailerException;
 use PHPMailer\PHPMailer\PHPMailer;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -30,6 +33,8 @@ use Symfony\Component\Mime\MimeTypeGuesserInterface;
  *
  * @group SMTP
  */
+#[Group('SMTP')]
+#[AllowMockObjectsWithoutExpectations]
 class SMTPMailSystemTest extends UnitTestCase {
 
   use ProphecyTrait;
@@ -215,6 +220,7 @@ class SMTPMailSystemTest extends UnitTestCase {
    *
    * @dataProvider getComponentsProvider
    */
+  #[DataProvider('getComponentsProvider')]
   public function testGetComponents($input, $expected) {
     $mailSystem = new SMTPMailSystemTestHelper(
       [],
@@ -263,6 +269,7 @@ class SMTPMailSystemTest extends UnitTestCase {
    *
    * @dataProvider fromAddressFormatsProvider
    */
+  #[DataProvider('fromAddressFormatsProvider')]
   public function testFromAddressExtraction(string $from): void {
     $mailer = $this->getSendCapturingMailSystem();
     $message = [
@@ -570,6 +577,7 @@ class SMTPMailSystemTest extends UnitTestCase {
    *
    * @dataProvider mailValidatorProvider
    */
+  #[DataProvider('mailValidatorProvider')]
   public function testMailValidator(string $to, string $from, EmailValidatorInterface $validator, $exception) {
     $this->emailValidator = $validator;
 
@@ -633,6 +641,7 @@ class SMTPMailSystemTest extends UnitTestCase {
    *
    * @dataProvider mailInvalidAddressProvider
    */
+  #[DataProvider('mailInvalidAddressProvider')]
   public function testMailInvalidAddress(array $overrides, string $error): void {
     $message = array_replace_recursive([
       'to' => 'test@drupal.org',
@@ -743,6 +752,7 @@ class SMTPMailSystemTest extends UnitTestCase {
    *
    * @dataProvider splitAddressListProvider
    */
+  #[DataProvider('splitAddressListProvider')]
   public function testSplitAddressList(?string $input, array $expected): void {
     $mailSystem = new SMTPMailSystemTestHelper(
       [],

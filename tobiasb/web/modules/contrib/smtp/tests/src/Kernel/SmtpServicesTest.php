@@ -12,6 +12,9 @@ use Drupal\smtp\ConnectionTester\ConnectionTester;
 use Drupal\smtp\Logger\SmtpLogger;
 use Drupal\smtp\Plugin\Mail\SMTPMailSystem;
 use PHPMailer\PHPMailer\PHPMailer;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -19,6 +22,8 @@ use Psr\Log\LoggerInterface;
  *
  * @group smtp
  */
+#[Group('smtp')]
+#[RunTestsInSeparateProcesses]
 final class SmtpServicesTest extends KernelTestBase implements LoggerInterface {
 
   use RfcLoggerTrait;
@@ -144,6 +149,7 @@ final class SmtpServicesTest extends KernelTestBase implements LoggerInterface {
    *
    * @dataProvider providerConnectionTesterAdvancedOptions
    */
+  #[DataProvider('providerConnectionTesterAdvancedOptions')]
   public function testConnectionTesterAdvancedOptions(bool $enabled, array $expected): void {
     $this->config('smtp.settings')->set('smtp_on', TRUE)->set('smtp_host', 'smtp.example.com')->save();
     $this->config('smtp.advanced')

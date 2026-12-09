@@ -18,6 +18,10 @@ use Drupal\smtp\Plugin\Mail\SMTPMailSystem;
 use Drupal\Tests\UnitTestCase;
 use PHPMailer\PHPMailer\Exception as PHPMailerException;
 use PHPMailer\PHPMailer\PHPMailer;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\Mime\MimeTypeGuesserInterface;
@@ -32,6 +36,8 @@ use Symfony\Component\Mime\MimeTypeGuesserInterface;
  * @group smtp
  * @coversDefaultClass \Drupal\smtp\Plugin\Mail\SMTPMailSystem
  */
+#[Group('smtp')]
+#[AllowMockObjectsWithoutExpectations]
 final class SMTPMailSystemSendTest extends UnitTestCase {
 
   /**
@@ -236,8 +242,8 @@ final class SMTPMailSystemSendTest extends UnitTestCase {
   /**
    * Tests that enabled advanced settings become PHPMailer stream options.
    *
-   * @covers ::mail
-   * @covers ::getAdvancedOptions
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::mail
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::getAdvancedOptions
    */
   public function testAdvancedOptionsAreApplied(): void {
     $mail_system = $this->createMailSystem([], [
@@ -281,7 +287,7 @@ final class SMTPMailSystemSendTest extends UnitTestCase {
    * PHP verifies peers and uses SNI by default, so leaving FALSE out would
    * make it impossible to switch either of them off.
    *
-   * @covers ::getAdvancedOptions
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::getAdvancedOptions
    */
   public function testAdvancedOptionsPassFalse(): void {
     $mail_system = $this->createMailSystem([], [
@@ -311,7 +317,7 @@ final class SMTPMailSystemSendTest extends UnitTestCase {
   /**
    * Tests that neither "enabled" nor non-option keys leak into the options.
    *
-   * @covers ::getAdvancedOptions
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::getAdvancedOptions
    */
   public function testAdvancedOptionsSkipNonOptionKeys(): void {
     $mail_system = $this->createMailSystem([], [
@@ -330,7 +336,7 @@ final class SMTPMailSystemSendTest extends UnitTestCase {
   /**
    * Tests that stored advanced settings are ignored until they are enabled.
    *
-   * @covers ::mail
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::mail
    */
   public function testAdvancedOptionsIgnoredWhenDisabled(): void {
     $mail_system = $this->createMailSystem([], [
@@ -350,7 +356,7 @@ final class SMTPMailSystemSendTest extends UnitTestCase {
    * This is the state of a site that deployed the code but has not run
    * smtp_update_8009() yet.
    *
-   * @covers ::mail
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::mail
    */
   public function testAdvancedOptionsWithEmptyConfig(): void {
     $mail_system = $this->createMailSystem([], []);
@@ -366,9 +372,10 @@ final class SMTPMailSystemSendTest extends UnitTestCase {
    * @param string $subject
    *   The subject passed to mail().
    *
-   * @covers ::mail
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::mail
    * @dataProvider providerSubject
    */
+  #[DataProvider('providerSubject')]
   public function testSubjectEncoding(string $subject): void {
     $mail_system = $this->createMailSystem();
 
@@ -396,7 +403,7 @@ final class SMTPMailSystemSendTest extends UnitTestCase {
   /**
    * Tests that a NULL recipient does not trigger an explode() deprecation.
    *
-   * @covers ::mail
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::mail
    */
   public function testNullRecipient(): void {
     $mail_system = $this->createMailSystem();
@@ -418,9 +425,10 @@ final class SMTPMailSystemSendTest extends UnitTestCase {
    * @param array $expected
    *   The reply-to addresses expected on the mailer.
    *
-   * @covers ::mail
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::mail
    * @dataProvider providerReplyTo
    */
+  #[DataProvider('providerReplyTo')]
   public function testReplyTo(string $reply_to, array $expected): void {
     $mail_system = $this->createMailSystem();
 
@@ -450,9 +458,10 @@ final class SMTPMailSystemSendTest extends UnitTestCase {
    * @param int $expected_debug
    *   The expected PHPMailer::$SMTPDebug.
    *
-   * @covers ::mail
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::mail
    * @dataProvider providerDebugLogLevel
    */
+  #[DataProvider('providerDebugLogLevel')]
   public function testDebuggingFollowsLogLevel($log_level, int $expected_debug): void {
     $mail_system = $this->createMailSystem(['log_level' => $log_level, 'smtp_debug_level' => 3]);
 
@@ -477,8 +486,8 @@ final class SMTPMailSystemSendTest extends UnitTestCase {
   /**
    * Tests that the debug output is sanitized, buffered and then logged.
    *
-   * @covers ::mail
-   * @covers ::debug
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::mail
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::debug
    */
   public function testDebugOutputIsSanitizedAndLogged(): void {
     $mail_system = $this->createMailSystem([
@@ -525,11 +534,14 @@ final class SMTPMailSystemSendTest extends UnitTestCase {
    * @param string $line
    *   A debug line that holds no secret.
    *
-   * @covers ::sanitizeDebugMessage
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::sanitizeDebugMessage
    * @testWith ["SMTP ERROR: Password command failed: 535 5.7.8 Error: authentication failed"]
    *           ["SERVER -> CLIENT: 535 Username and Password not accepted."]
    *           ["SERVER -> CLIENT: 250-PIPELINING bypass allowed"]
    */
+  #[TestWith(['SMTP ERROR: Password command failed: 535 5.7.8 Error: authentication failed'])]
+  #[TestWith(['SERVER -> CLIENT: 535 Username and Password not accepted.'])]
+  #[TestWith(['SERVER -> CLIENT: 250-PIPELINING bypass allowed'])]
   public function testSanitizeKeepsServerReplies(string $line): void {
     $mail_system = $this->createMailSystem([
       'log_level' => RfcLogLevel::DEBUG,
@@ -546,7 +558,7 @@ final class SMTPMailSystemSendTest extends UnitTestCase {
   /**
    * Tests that debug() logs nothing unless log_level is Debug.
    *
-   * @covers ::debug
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::debug
    */
   public function testDebugIsSilentBelowDebugLevel(): void {
     $this->renderer->expects(self::never())->method('render');
@@ -565,10 +577,11 @@ final class SMTPMailSystemSendTest extends UnitTestCase {
    * @param int $expected_closes
    *   How often the SMTP connection is expected to be closed.
    *
-   * @covers ::mail
-   * @covers ::smtpMailerSend
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::mail
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::smtpMailerSend
    * @dataProvider providerKeepAlive
    */
+  #[DataProvider('providerKeepAlive')]
   public function testSmtpMailerSendSuccess(bool $keepalive, int $expected_closes): void {
     $php_mailer = new SmtpTestMailer();
     $mail_system = $this->createMailSystem(['smtp_keepalive' => $keepalive], NULL, $php_mailer, FALSE);
@@ -587,8 +600,8 @@ final class SMTPMailSystemSendTest extends UnitTestCase {
   /**
    * Tests that the log shows the subject as written, not header encoded.
    *
-   * @covers ::mail
-   * @covers ::smtpMailerSend
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::mail
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::smtpMailerSend
    */
   public function testLoggedSubjectIsReadable(): void {
     $php_mailer = new SmtpTestMailer();
@@ -618,7 +631,7 @@ final class SMTPMailSystemSendTest extends UnitTestCase {
   /**
    * Tests that a failed send is logged and reported as FALSE.
    *
-   * @covers ::smtpMailerSend
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::smtpMailerSend
    */
   public function testSmtpMailerSendFailure(): void {
     $php_mailer = new SmtpTestMailer();
@@ -645,10 +658,12 @@ final class SMTPMailSystemSendTest extends UnitTestCase {
    * @param bool $fail
    *   Whether sending fails.
    *
-   * @covers ::smtpMailerSend
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::smtpMailerSend
    * @testWith [false]
    *           [true]
    */
+  #[TestWith([FALSE])]
+  #[TestWith([TRUE])]
   public function testSmtpMailerSendFlushesDebugLog(bool $fail): void {
     $php_mailer = new SmtpTestMailer();
     $php_mailer->debugLine = 'SERVER -> CLIENT: 220 smtp.example.com ESMTP';
@@ -673,7 +688,7 @@ final class SMTPMailSystemSendTest extends UnitTestCase {
    * Sites that still carry smtp_queue in their active configuration used to
    * get their mail put on a queue that nothing processed.
    *
-   * @covers ::mail
+   * @covers \Drupal\smtp\Plugin\Mail\SMTPMailSystem::mail
    */
   public function testLegacyQueueSettingIsIgnored(): void {
     $php_mailer = new SmtpTestMailer();
@@ -729,7 +744,7 @@ final class SmtpTestMailer extends PHPMailer {
   /**
    * {@inheritdoc}
    */
-  public function send() {
+  public function send(): bool {
     $this->sendCalls++;
     if ($this->debugLine !== NULL && is_callable($this->Debugoutput)) {
       call_user_func($this->Debugoutput, $this->debugLine, $this->SMTPDebug);

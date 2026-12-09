@@ -15,89 +15,41 @@
  * This module uses ['default' => 'SMTPMailSystem'].
  */
 
+use Drupal\Core\Hook\Attribute\LegacyHook;
 use Drupal\Core\Routing\RouteMatchInterface;
-use Drupal\Core\Url;
+use Drupal\smtp\Hook\SmtpExtensionHooks;
+use Drupal\smtp\Hook\SmtpHelpHooks;
+use Drupal\smtp\Hook\SmtpMailHooks;
+use Drupal\smtp\Hook\SmtpMigrateHooks;
 
 /**
  * Implements hook_modules_installed().
  */
+#[LegacyHook]
 function smtp_modules_installed($modules, $is_syncing = FALSE) {
-  // Disable the SMTP mailsystem if the mailsystem module is installed.
-  if (in_array('mailsystem', $modules) && !$is_syncing) {
-    // If mailsystem module is enabled, make sure SMTP is disabled.
-    \Drupal::moduleHandler()->loadInclude('smtp', 'install');
-    _disable_smtp();
-  }
-}
-
-/**
- * Builds the link to the settings.php override help topic.
- *
- * Help topics are part of the Help module from Drupal 10.2. On earlier
- * versions they are provided by the experimental Help Topics module, so the
- * route may not exist.
- *
- * @return string
- *   A translated sentence linking to the help topic, with a leading space, or
- *   an empty string when help topics are not available.
- */
-function _smtp_settings_override_topic_link(): string {
-  if (!\Drupal::service('router.route_provider')->getRoutesByNames(['help.help_topic'])) {
-    return '';
-  }
-  return ' ' . t('See <a href=":settings-override">Overriding SMTP configuration via settings.php</a> for details.', [
-    ':settings-override' => Url::fromRoute('help.help_topic', ['id' => 'smtp.settings_override'])->toString(),
-  ]);
+  \Drupal::service(SmtpExtensionHooks::class)->modulesInstalled($modules, (bool) $is_syncing);
 }
 
 /**
  * Implements hook_help().
  */
+#[LegacyHook]
 function smtp_help($route_name, RouteMatchInterface $route_match) {
-  switch ($route_name) {
-    case 'help.page.smtp':
-      $topic_link = _smtp_settings_override_topic_link();
-      $output = '';
-      $output .= '<h2>' . t('About') . '</h2>';
-      $output .= '<p>' . t('The SMTP Authentication Support module allows Drupal to send email directly to an SMTP server of your choice, instead of using the default PHP mail() function. This is useful for sites that need to use authenticated SMTP for outgoing mail, or that are hosted in environments where the PHP mail() function is unreliable or unavailable.') . '</p>';
-      $output .= '<h2>' . t('Uses') . '</h2>';
-      $output .= '<dl>';
-      $output .= '<dt>' . t('Configuring SMTP settings') . '</dt>';
-      $output .= '<dd>' . t('Visit the <a href=":smtp-config">SMTP configuration page</a> to configure your SMTP server settings, including hostname, port, protocol, and authentication credentials.', [':smtp-config' => Url::fromRoute('smtp.config')->toString()]) . '</dd>';
-      $output .= '<dt>' . t('Overriding configuration via settings.php') . '</dt>';
-      $output .= '<dd>' . t('You can override SMTP settings in your settings.php file for environment-specific configurations. This is especially useful for managing different settings across development, staging, and production environments, or for keeping sensitive credentials out of the database.') . $topic_link . '</dd>';
-      $output .= '<dt>' . t('Testing email delivery') . '</dt>';
-      $output .= '<dd>' . t('Use the email test feature on the configuration page to verify that your SMTP settings are working correctly before deploying to production.') . '</dd>';
-      $output .= '</dl>';
-      return $output;
-
-    case 'smtp.config':
-      $output = '<p>' . t('All settings can be overridden in your settings.php file for environment-specific configurations.') . _smtp_settings_override_topic_link() . '</p>';
-      return $output;
-
-    case 'smtp.advanced':
-      $output = '<p>' . t('For more information see <a href=":context-options">Context options and parameters</a>.', [':context-options' => 'https://www.php.net/manual/en/context.php']) . '</p>';
-      return $output;
-  }
+  return \Drupal::service(SmtpHelpHooks::class)->help($route_name, $route_match);
 }
 
 /**
  * Implements hook_mail().
  */
+#[LegacyHook]
 function smtp_mail($key, &$message, $params) {
-  if ($key == 'smtp-test') {
-    $message['subject'] = $params['subject'];
-    $message['body'] = $params['body'];
-  }
+  \Drupal::service(SmtpMailHooks::class)->mail($key, $message, $params);
 }
 
 /**
  * Implements hook_migration_plugins_alter().
- *
- * Adds mapping for SmtpMailSystem in d7_system_mail.
  */
+#[LegacyHook]
 function smtp_migration_plugins_alter(array &$migrations) {
-  if (isset($migrations['d7_system_mail'])) {
-    $migrations['d7_system_mail']['process']['interface/default']['map']['SmtpMailSystem'] = 'SMTPMailSystem';
-  }
+  \Drupal::service(SmtpMigrateHooks::class)->migrationPluginsAlter($migrations);
 }

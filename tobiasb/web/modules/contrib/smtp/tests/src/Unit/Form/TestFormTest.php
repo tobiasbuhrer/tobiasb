@@ -14,6 +14,7 @@ use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\StringTranslation\TranslationInterface;
 use Drupal\Tests\UnitTestCase;
 use Drupal\smtp\Form\TestForm;
+use PHPUnit\Framework\Attributes\Group;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -24,6 +25,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * @group smtp
  * @coversDefaultClass \Drupal\smtp\Form\TestForm
  */
+#[Group('smtp')]
 class TestFormTest extends UnitTestCase {
 
   use ProphecyTrait;
@@ -121,7 +123,7 @@ class TestFormTest extends UnitTestCase {
   /**
    * Tests the form ID.
    *
-   * @covers ::getFormId
+   * @covers \Drupal\smtp\Form\TestForm::getFormId
    */
   public function testGetFormId(): void {
     $form = TestForm::create($this->mockContainer->reveal());
@@ -131,7 +133,7 @@ class TestFormTest extends UnitTestCase {
   /**
    * Tests buildForm with no reroute address.
    *
-   * @covers ::buildForm
+   * @covers \Drupal\smtp\Form\TestForm::buildForm
    */
   public function testBuildFormNoRerouteAddress(): void {
     $this->mockSettings->get('smtp_reroute_address')->willReturn('');
@@ -155,7 +157,7 @@ class TestFormTest extends UnitTestCase {
   /**
    * Tests buildForm with reroute address.
    *
-   * @covers ::buildForm
+   * @covers \Drupal\smtp\Form\TestForm::buildForm
    */
   public function testBuildFormWithRerouteAddress(): void {
     $this->mockSettings->get('smtp_reroute_address')->willReturn('reroute@example.com');
@@ -174,7 +176,7 @@ class TestFormTest extends UnitTestCase {
   /**
    * Tests validateForm with valid email.
    *
-   * @covers ::validateForm
+   * @covers \Drupal\smtp\Form\TestForm::validateForm
    */
   public function testValidateFormValidEmail(): void {
     $form = TestForm::create($this->mockContainer->reveal());
@@ -193,7 +195,7 @@ class TestFormTest extends UnitTestCase {
   /**
    * Tests validateForm with invalid email.
    *
-   * @covers ::validateForm
+   * @covers \Drupal\smtp\Form\TestForm::validateForm
    */
   public function testValidateFormInvalidEmail(): void {
     $form = TestForm::create($this->mockContainer->reveal());
@@ -212,7 +214,7 @@ class TestFormTest extends UnitTestCase {
   /**
    * Tests validateForm with empty email.
    *
-   * @covers ::validateForm
+   * @covers \Drupal\smtp\Form\TestForm::validateForm
    */
   public function testValidateFormEmptyEmail(): void {
     // Empty email is invalid.
@@ -234,7 +236,7 @@ class TestFormTest extends UnitTestCase {
   /**
    * Tests submitForm when SMTP is enabled.
    *
-   * @covers ::submitForm
+   * @covers \Drupal\smtp\Form\TestForm::submitForm
    */
   public function testSubmitFormSmtpEnabled(): void {
     $this->mockSettings->get('smtp_on')->willReturn(TRUE);
@@ -258,7 +260,7 @@ class TestFormTest extends UnitTestCase {
   /**
    * Tests submitForm when SMTP is disabled.
    *
-   * @covers ::submitForm
+   * @covers \Drupal\smtp\Form\TestForm::submitForm
    */
   public function testSubmitFormSmtpDisabled(): void {
     $this->mockSettings->get('smtp_on')->willReturn(FALSE);
@@ -286,7 +288,7 @@ class TestFormTest extends UnitTestCase {
   /**
    * Tests submitForm with failed email sending.
    *
-   * @covers ::submitForm
+   * @covers \Drupal\smtp\Form\TestForm::submitForm
    */
   public function testSubmitFormEmailFailed(): void {
     $this->mockSettings->get('smtp_on')->willReturn(TRUE);

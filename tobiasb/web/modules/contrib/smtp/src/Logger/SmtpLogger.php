@@ -38,9 +38,7 @@ final class SmtpLogger extends LoggerChannel {
   /**
    * {@inheritdoc}
    */
-  public function log($level, $message, array $context = []): void {
-    // $message is left untyped so the signature is also valid on Drupal 9.5,
-    // where the parent method does not declare a type.
+  public function log($level, string|\Stringable $message, array $context = []): void {
     // Levels follow RFC 5424: the lower the number, the more severe.
     $severity = is_string($level) ? $this->levelTranslation[$level] : $level;
     if ($severity > $this->logLevel) {

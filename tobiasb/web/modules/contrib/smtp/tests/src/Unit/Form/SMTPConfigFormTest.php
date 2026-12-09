@@ -13,6 +13,8 @@ use Drupal\Core\Messenger\MessengerInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Tests\UnitTestCase;
 use Drupal\smtp\Form\SMTPConfigForm;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -22,6 +24,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  *
  * @group SMTP
  */
+#[Group('SMTP')]
 class SMTPConfigFormTest extends UnitTestCase {
 
   use ProphecyTrait;
@@ -250,7 +253,6 @@ class SMTPConfigFormTest extends UnitTestCase {
     $form = SMTPConfigForm::create($this->container);
     // Make method public with Reflection.
     $method = new \ReflectionMethod($form, 'getEditableConfigNames');
-    $method->setAccessible(TRUE);
     $editable_config_names = $method->invoke($form);
     $this->assertEquals(['smtp.settings'], $editable_config_names);
   }
@@ -554,6 +556,7 @@ class SMTPConfigFormTest extends UnitTestCase {
    *
    * @dataProvider providerSubmitFormImplicitTlsPortWarning
    */
+  #[DataProvider('providerSubmitFormImplicitTlsPortWarning')]
   public function testSubmitFormImplicitTlsPortWarning(string $port, string $protocol, bool $expect_warning) {
     $this->setDefaultConfig();
 

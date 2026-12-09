@@ -7,7 +7,7 @@ dependencies:
   - smtp:smtp
   - drupal:entity_test
 
-# Information added by Drupal.org packaging script on 2026-12-07
-version: '8.x-1.5'
+# Information added by Drupal.org packaging script on 2026-12-08
+version: '8.x-1.6'
 project: 'smtp'
-datestamp: 1796679983
+datestamp: 1796765641

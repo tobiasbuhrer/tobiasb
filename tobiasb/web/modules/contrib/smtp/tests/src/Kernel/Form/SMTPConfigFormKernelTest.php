@@ -9,6 +9,8 @@ use Drupal\Core\Logger\RfcLogLevel;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\smtp\Form\AdvancedForm;
 use Drupal\smtp\Form\SMTPConfigForm;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the settings forms against real configuration and overrides.
@@ -18,6 +20,8 @@ use Drupal\smtp\Form\SMTPConfigForm;
  *
  * @group smtp
  */
+#[Group('smtp')]
+#[RunTestsInSeparateProcesses]
 final class SMTPConfigFormKernelTest extends KernelTestBase {
 
   /**

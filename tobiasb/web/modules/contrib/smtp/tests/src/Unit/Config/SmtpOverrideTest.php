@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\smtp\Unit\Config;
 
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Config\StorageInterface;
 use Drupal\Tests\UnitTestCase;
 use Drupal\smtp\Config\SmtpOverride;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Unit tests for SmtpOverride.
@@ -14,6 +16,7 @@ use Drupal\smtp\Config\SmtpOverride;
  * @group smtp
  * @coversDefaultClass \Drupal\smtp\Config\SmtpOverride
  */
+#[Group('smtp')]
 class SmtpOverrideTest extends UnitTestCase {
 
   /**
@@ -34,7 +37,7 @@ class SmtpOverrideTest extends UnitTestCase {
   /**
    * Tests loadOverrides with system.mail config.
    *
-   * @covers ::loadOverrides
+   * @covers \Drupal\smtp\Config\SmtpOverride::loadOverrides
    */
   public function testLoadOverridesWithSystemMail(): void {
     $names = ['system.mail'];
@@ -50,7 +53,7 @@ class SmtpOverrideTest extends UnitTestCase {
   /**
    * Tests loadOverrides with multiple config names including system.mail.
    *
-   * @covers ::loadOverrides
+   * @covers \Drupal\smtp\Config\SmtpOverride::loadOverrides
    */
   public function testLoadOverridesWithMultipleConfigs(): void {
     $names = ['user.settings', 'system.mail', 'node.settings'];
@@ -66,7 +69,7 @@ class SmtpOverrideTest extends UnitTestCase {
   /**
    * Tests loadOverrides without system.mail config.
    *
-   * @covers ::loadOverrides
+   * @covers \Drupal\smtp\Config\SmtpOverride::loadOverrides
    */
   public function testLoadOverridesWithoutSystemMail(): void {
     $names = ['user.settings', 'node.settings'];
@@ -80,7 +83,7 @@ class SmtpOverrideTest extends UnitTestCase {
   /**
    * Tests loadOverrides with empty names array.
    *
-   * @covers ::loadOverrides
+   * @covers \Drupal\smtp\Config\SmtpOverride::loadOverrides
    */
   public function testLoadOverridesWithEmptyNames(): void {
     $names = [];
@@ -93,7 +96,7 @@ class SmtpOverrideTest extends UnitTestCase {
   /**
    * Tests getCacheSuffix method.
    *
-   * @covers ::getCacheSuffix
+   * @covers \Drupal\smtp\Config\SmtpOverride::getCacheSuffix
    */
   public function testGetCacheSuffix(): void {
     $suffix = $this->smtpOverride->getCacheSuffix();
@@ -103,20 +106,20 @@ class SmtpOverrideTest extends UnitTestCase {
   /**
    * Tests getCacheableMetadata method.
    *
-   * @covers ::getCacheableMetadata
+   * @covers \Drupal\smtp\Config\SmtpOverride::getCacheableMetadata
    */
   public function testGetCacheableMetadata(): void {
     $metadata = $this->smtpOverride->getCacheableMetadata('system.mail');
-    $this->assertNull($metadata);
+    $this->assertEquals(new CacheableMetadata(), $metadata);
 
     $metadata = $this->smtpOverride->getCacheableMetadata('user.settings');
-    $this->assertNull($metadata);
+    $this->assertEquals(new CacheableMetadata(), $metadata);
   }
 
   /**
    * Tests createConfigObject method.
    *
-   * @covers ::createConfigObject
+   * @covers \Drupal\smtp\Config\SmtpOverride::createConfigObject
    */
   public function testCreateConfigObject(): void {
     $configObject = $this->smtpOverride->createConfigObject('system.mail');
@@ -129,7 +132,7 @@ class SmtpOverrideTest extends UnitTestCase {
   /**
    * Tests override structure integrity.
    *
-   * @covers ::loadOverrides
+   * @covers \Drupal\smtp\Config\SmtpOverride::loadOverrides
    */
   public function testOverrideStructureIntegrity(): void {
     $names = ['system.mail'];

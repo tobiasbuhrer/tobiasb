@@ -6,12 +6,16 @@ namespace Drupal\Tests\smtp\Functional;
 
 use Drupal\Core\Logger\RfcLogLevel;
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the administration pages added or reorganized after 8.x-1.4.
  *
  * @group smtp
  */
+#[Group('smtp')]
+#[RunTestsInSeparateProcesses]
 final class SmtpAdminUiTest extends BrowserTestBase {
 
   /**
@@ -76,10 +80,7 @@ final class SmtpAdminUiTest extends BrowserTestBase {
    * Tests the tabs, the contextual help and the help topics.
    */
   public function testTabsAndHelp(): void {
-    // The Help module has its own permission from Drupal 10.2.
-    $help_topics = version_compare(\Drupal::VERSION, '10.2.0', '>=');
-    $help_permission = $help_topics ? 'access help pages' : 'access administration pages';
-    $this->drupalLogin($this->drupalCreateUser(['administer smtp module', $help_permission]));
+    $this->drupalLogin($this->drupalCreateUser(['administer smtp module', 'access help pages']));
 
     $this->drupalGet('admin/config/system/smtp');
     $this->assertSession()->statusCodeEquals(200);
@@ -92,20 +93,14 @@ final class SmtpAdminUiTest extends BrowserTestBase {
     $this->assertSession()->fieldNotExists('smtp_debugging');
     $this->assertSession()->fieldExists('smtp_reroute_address');
 
-    // The contextual help links to a help topic that has to exist. Help
-    // topics are only part of the Help module from Drupal 10.2.
-    if ($help_topics) {
-      $this->clickLink('Overriding SMTP configuration via settings.php');
-      $this->assertSession()->statusCodeEquals(200);
-      $this->assertSession()->pageTextContains('What are configuration overrides?');
+    // The contextual help links to a help topic that has to exist.
+    $this->clickLink('Overriding SMTP configuration via settings.php');
+    $this->assertSession()->statusCodeEquals(200);
+    $this->assertSession()->pageTextContains('What are configuration overrides?');
 
-      foreach (['smtp.gmail', 'smtp.go_daddy'] as $topic) {
-        $this->drupalGet('admin/help/topic/' . $topic);
-        $this->assertSession()->statusCodeEquals(200);
-      }
-    }
-    else {
-      $this->assertSession()->linkNotExists('Overriding SMTP configuration via settings.php');
+    foreach (['smtp.gmail', 'smtp.go_daddy'] as $topic) {
+      $this->drupalGet('admin/help/topic/' . $topic);
+      $this->assertSession()->statusCodeEquals(200);
     }
 
     $this->drupalGet('admin/help/smtp');

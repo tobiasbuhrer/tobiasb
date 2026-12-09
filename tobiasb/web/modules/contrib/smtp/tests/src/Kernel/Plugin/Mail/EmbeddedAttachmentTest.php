@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace Drupal\Tests\smtp\Kernel\Plugin\Mail;
 
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests attachments embedded in a multipart/mixed body.
  *
  * @group smtp
  */
+#[Group('smtp')]
+#[RunTestsInSeparateProcesses]
 final class EmbeddedAttachmentTest extends KernelTestBase {
 
   /**
