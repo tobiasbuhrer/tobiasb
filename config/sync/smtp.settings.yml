@@ -1,0 +1,17 @@
+smtp_on: true
+smtp_host: smtpauths.bluewin.ch
+smtp_hostbackup: ''
+smtp_port: '465'
+smtp_protocol: ssl
+smtp_username: tobias.buhrer@bluewin.ch
+smtp_password: 7215_Fanas
+smtp_from: tobias.buhrer@bluewin.ch
+smtp_fromname: 'tobiasb website'
+smtp_client_hostname: ''
+smtp_client_helo: ''
+smtp_allowhtml: '1'
+smtp_test_address: ''
+smtp_debugging: true
+prev_mail_system: php_mail
+_core:
+  default_config_hash: WEa5Ex_IeAcm6Bm0hmQ4vU_nDwJDB8hW-vxT1qpGIbM

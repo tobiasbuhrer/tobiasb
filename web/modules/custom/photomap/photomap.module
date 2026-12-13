@@ -1,0 +1,123 @@
+<?php
+
+/**
+ * @file
+ * Contains photomap.module.
+ */
+
+use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Url;
+use Drupal\image\Entity\ImageStyle;
+use Drupal\node\Entity\Node;
+use Drupal\views\Plugin\views\ViewsPluginInterface;
+use Drupal\views\ResultRow;
+
+/**
+ * Implements hook_help().
+ */
+function photomap_help(string $route_name, RouteMatchInterface $route_match): ?string {
+  switch ($route_name) {
+    case 'help.page.photomap':
+      $output = '<h3>' . t('About') . '</h3>';
+      $output .= '<p>' . t('Leaflet map. Markers in form of clickable miniature photos') . '</p>';
+      return $output;
+  }
+  return NULL;
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for leaflet_map.
+ *
+ * Attaches the photomap library to the Leaflet map.
+ */
+function photomap_preprocess_leaflet_map(array &$variables): void {
+  $variables['#attached']['library'][] = 'photomap/photomap-drupal';
+}
+
+/**
+ * Implements hook_leaflet_views_feature_alter().
+ */
+function photomap_leaflet_views_feature_alter(array &$feature, ResultRow $row, ?ViewsPluginInterface $rowPlugin = NULL): void {
+  // Path looks like /photomap/{tag_id}/{photo_id}.
+  $args = explode('/', \Drupal::service('path.current')->getPath());
+
+  // Only change these settings for photomap.
+  if (($args[1] ?? NULL) !== 'photomap') {
+    return;
+  }
+
+  // Photos are always of type 'point'.
+  if (($feature['type'] ?? NULL) !== 'point') {
+    return;
+  }
+
+  $photoid = $row->_entity->id();
+  $clicked_id = $args[3] ?? NULL;
+
+  // The clicked photo gets the large icon and is put in front of all others.
+  if ((string) $clicked_id === (string) $photoid) {
+    $image_style = ImageStyle::load('tobiasb_map_icon');
+    $feature['zIndexOffset'] = 1000;
+  }
+  else {
+    $image_style = ImageStyle::load('map_icon_black_48x48_');
+  }
+
+  $node = Node::load($photoid);
+  $file = $node?->get('field_image')->entity;
+  if (!$image_style || !$file) {
+    return;
+  }
+
+  $image_uri = $file->getFileUri();
+  $destination_uri = $image_style->buildUri($image_uri);
+
+  // Create the styled image if it doesn't exist.
+  if (!file_exists($destination_uri)) {
+    $image_style->createDerivative($image_uri, $destination_uri);
+  }
+
+  $feature['icon']['iconUrl'] = \Drupal::service('file_url_generator')->generateString($destination_uri);
+
+  // Link back to the gallery position of this photo.
+  $position_in_gallery = $row->index + 1;
+  $feature['targetUrl'] = Url::fromUserInput('/photos', [
+    'query' => ['field_tags_target_id' => $args[2] ?? ''],
+    'fragment' => (string) $position_in_gallery,
+    'absolute' => TRUE,
+  ])->toString();
+}
+
+/**
+ * Implements hook_leaflet_map_view_style_alter().
+ */
+function photomap_leaflet_map_view_style_alter(array &$map_settings, ViewsPluginInterface &$view_style): void {
+  $args = explode('/', \Drupal::service('path.current')->getPath());
+  if (($args[1] ?? NULL) !== 'photomap') {
+    return;
+  }
+
+  // Center the map on the clicked icon, if there is one.
+  $id_of_center_icon = photomap_find_first_occurrence_of_key($map_settings['features'] ?? [], 'zIndexOffset');
+  if ($id_of_center_icon !== NULL) {
+    $map_settings['map']['settings']['center'] = [
+      'lat' => $map_settings['features'][$id_of_center_icon]['lat'],
+      'lon' => $map_settings['features'][$id_of_center_icon]['lon'],
+    ];
+  }
+
+  // We don't want to show all the markers.
+  $map_settings['map']['settings']['map_position_force'] = 1;
+}
+
+/**
+ * Returns the first-level index whose sub-array contains the given key.
+ */
+function photomap_find_first_occurrence_of_key(array $array, string $searchKey): int|string|null {
+  foreach ($array as $key => $value) {
+    if (is_array($value) && array_key_exists($searchKey, $value)) {
+      return $key;
+    }
+  }
+  return NULL;
+}
