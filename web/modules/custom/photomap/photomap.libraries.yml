@@ -1,4 +1,6 @@
 photomap-drupal:
-  version: VERSION
   js:
     js/photomap.drupal.js: {}
+  dependencies:
+    - core/drupal
+    - leaflet/leaflet-drupal

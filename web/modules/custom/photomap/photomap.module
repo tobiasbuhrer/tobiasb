@@ -38,11 +38,25 @@ function photomap_preprocess_leaflet_map(array &$variables): void {
  * Implements hook_leaflet_views_feature_alter().
  */
 function photomap_leaflet_views_feature_alter(array &$feature, ResultRow $row, ?ViewsPluginInterface $rowPlugin = NULL): void {
-  // Path looks like /photomap/{tag_id}/{photo_id}.
-  $args = explode('/', \Drupal::service('path.current')->getPath());
+  $view = $rowPlugin?->view;
+  $current_path = \Drupal::service('path.current')->getPath();
+  $args = explode('/', $current_path);
 
-  // Only change these settings for photomap.
-  if (($args[1] ?? NULL) !== 'photomap') {
+  // If loaded via Views AJAX (/views/ajax), recover the original page path
+  // from the Referer header so {photo_id} is still available.
+  if ($current_path === '/views/ajax') {
+    $referer = \Drupal::request()->headers->get('referer');
+    if ($referer) {
+      $referer_path = parse_url($referer, PHP_URL_PATH) ?? '';
+      $args = explode('/', $referer_path);
+    }
+  }
+
+  // Identify the View reliably (works on both standard loads and Views AJAX).
+  $is_photomap_view = $view && $view->id() === 'photomap';
+  $is_photomap_path = ($args[1] ?? NULL) === 'photomap';
+
+  if (!$is_photomap_view && !$is_photomap_path) {
     return;
   }
 
@@ -51,11 +65,19 @@ function photomap_leaflet_views_feature_alter(array &$feature, ResultRow $row, ?
     return;
   }
 
-  $photoid = $row->_entity->id();
+  // {tag_id} comes from the View's contextual filter (or URL segment 2);
+  // {photo_id} comes strictly from URL segment 3.
+  $tag_id = $view->args[0] ?? ($args[2] ?? '');
   $clicked_id = $args[3] ?? NULL;
 
+  $entity = $row->_entity;
+  if (!$entity) {
+    return;
+  }
+  $photoid = $entity->id();
+
   // The clicked photo gets the large icon and is put in front of all others.
-  if ((string) $clicked_id === (string) $photoid) {
+  if ($clicked_id !== NULL && (string) $clicked_id === (string) $photoid) {
     $image_style = ImageStyle::load('tobiasb_map_icon');
     $feature['zIndexOffset'] = 1000;
   }
@@ -63,8 +85,7 @@ function photomap_leaflet_views_feature_alter(array &$feature, ResultRow $row, ?
     $image_style = ImageStyle::load('map_icon_black_48x48_');
   }
 
-  $node = Node::load($photoid);
-  $file = $node?->get('field_image')->entity;
+  $file = $entity->hasField('field_image') ? $entity->get('field_image')->entity : NULL;
   if (!$image_style || !$file) {
     return;
   }
@@ -82,7 +103,7 @@ function photomap_leaflet_views_feature_alter(array &$feature, ResultRow $row, ?
   // Link back to the gallery position of this photo.
   $position_in_gallery = $row->index + 1;
   $feature['targetUrl'] = Url::fromUserInput('/photos', [
-    'query' => ['field_tags_target_id' => $args[2] ?? ''],
+    'query' => ['field_tags_target_id' => $tag_id],
     'fragment' => (string) $position_in_gallery,
     'absolute' => TRUE,
   ])->toString();
@@ -92,31 +113,52 @@ function photomap_leaflet_views_feature_alter(array &$feature, ResultRow $row, ?
  * Implements hook_leaflet_map_view_style_alter().
  */
 function photomap_leaflet_map_view_style_alter(array &$map_settings, ViewsPluginInterface &$view_style): void {
+  // Check the View ID (works on both normal page loads and Views AJAX),
+  // falling back to the path check. 
   $args = explode('/', \Drupal::service('path.current')->getPath());
-  if (($args[1] ?? NULL) !== 'photomap') {
+  $is_photomap_path = ($args[1] ?? NULL) === 'photomap';
+  $is_photomap_view = isset($view_style->view) && $view_style->view->id() === 'photomap';
+
+  if (!$is_photomap_path && !$is_photomap_view) {
     return;
   }
 
-  // Center the map on the clicked icon, if there is one.
-  $id_of_center_icon = photomap_find_first_occurrence_of_key($map_settings['features'] ?? [], 'zIndexOffset');
-  if ($id_of_center_icon !== NULL) {
-    $map_settings['map']['settings']['center'] = [
-      'lat' => $map_settings['features'][$id_of_center_icon]['lat'],
-      'lon' => $map_settings['features'][$id_of_center_icon]['lon'],
+  // Find the clicked icon (handles both flat features and grouped features).
+  $center_feature = photomap_find_feature_with_key($map_settings['features'] ?? [], 'zIndexOffset');
+
+  if ($center_feature !== NULL && isset($center_feature['lat'], $center_feature['lon'])) {
+    $center = [
+      'lat' => $center_feature['lat'],
+      'lon' => $center_feature['lon'],
     ];
+    // Support both flat and nested map_position settings across Leaflet versions.
+    $map_settings['map']['settings']['center'] = $center;
+    $map_settings['map']['settings']['map_position']['center'] = $center;
   }
 
-  // We don't want to show all the markers.
+  // Force the custom center instead of auto-fitting all markers.
   $map_settings['map']['settings']['map_position_force'] = 1;
+  $map_settings['map']['settings']['map_position']['force'] = TRUE;
 }
 
 /**
- * Returns the first-level index whose sub-array contains the given key.
+ * Finds the first feature containing a given key (supports flat and grouped features).
  */
-function photomap_find_first_occurrence_of_key(array $array, string $searchKey): int|string|null {
-  foreach ($array as $key => $value) {
-    if (is_array($value) && array_key_exists($searchKey, $value)) {
-      return $key;
+function photomap_find_feature_with_key(array $features, string $searchKey): ?array {
+  foreach ($features as $item) {
+    if (!is_array($item)) {
+      continue;
+    }
+    // Flat feature structure.
+    if (array_key_exists($searchKey, $item)) {
+      return $item;
+    }
+    // Grouped feature structure ($item['features']).
+    if (!empty($item['features']) && is_array($item['features'])) {
+      $found = photomap_find_feature_with_key($item['features'], $searchKey);
+      if ($found !== NULL) {
+        return $found;
+      }
     }
   }
   return NULL;
