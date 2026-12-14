@@ -30,7 +30,6 @@
         "drupal/devel": "^5.0",
         "drupal/entity": "^1.0",
         "drupal/file_mdm": "^3.0",
-        "drupal/file_permissions": "^2.1",
         "drupal/geofield": "^10.3",
         "drupal/honeypot": "^2.1",
         "drupal/image_effects": "^5.0@RC",
@@ -55,7 +54,8 @@
         "npm-asset/chart.js": "^4.4",
         "npm-asset/chartjs-adapter-date-fns": "^3.0",
         "npm-asset/chartjs-plugin-datalabels": "^2.0",
-        "oomphinc/composer-installers-extender": "^2.0"
+        "oomphinc/composer-installers-extender": "^2.0",
+        "phpstan/phpstan": "^1.12"
     },
     "conflict": {
         "drupal/drupal": "*"
