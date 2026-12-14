@@ -25,3 +25,4 @@ $settings['trusted_host_patterns'] = [
   preg_quote('127.0.0.1'),
 ];
 $settings['enable_html5_validation'] = FALSE;
+$settings['container_yamls'][] = DRUPAL_ROOT . '/web/sites/default/services.yml';

@@ -689,7 +689,7 @@ if ($settings['hash_salt']) {
 /**
  * Load services definition file.
  */
-$settings['container_yamls'][] = DRUPAL_ROOT . '/sites/default/services.yml';$settings['container_yamls'][] = DRUPAL_ROOT . '/sites/default/services.yml';
+# $settings['container_yamls'][] = DRUPAL_ROOT . '/sites/default/services.yml';$settings['container_yamls'][] = DRUPAL_ROOT . '/sites/default/services.yml';
 
 /**
  * Override the default service container class.
